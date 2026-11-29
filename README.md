@@ -66,7 +66,6 @@ FoodHub/
 │   ├── foodhub.sql                # Skema dan data awal
 │   ├── queries.sql                # Contoh query
 │   └── migrations/                # Migrasi untuk database yang sudah ada
-├── docs/                          # Dokumen laporan proyek
 └── README.md                      # Panduan umum proyek
 ```
 
