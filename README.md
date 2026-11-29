@@ -100,7 +100,7 @@ Halaman publik dapat dibuka tanpa akun. Fitur profil dan favorit memerlukan peng
 2. Nyalakan web server dan MySQL/MariaDB.
 3. Buat database menggunakan [instruksi database](database/README.md). **Import `database/foodhub.sql` akan menghapus database `foodhub` yang sudah ada sebelum membuat ulang; backup data penting terlebih dahulu.**
 4. Siapkan konfigurasi koneksi backend dengan menyalin `backend/config/database.example.php` menjadi `backend/config/database.local.php`, lalu sesuaikan host, port, nama database, username, dan password.
-5. Buka frontend melalui URL lokal web server, misalnya `http://localhost/FoodHub/frontend/`. Jangan membuka file HTML langsung melalui `file://`, karena frontend perlu mengakses endpoint backend melalui web server.
+5. Buka frontend melalui URL lokal web server, misalnya `http://localhost/FoodHub/frontend/`. Saat memakai PHP built-in server, jalankan `php -S 127.0.0.1:8000 -t .` dari direktori utama proyek lalu buka `http://127.0.0.1:8000/`; halaman utama akan dialihkan ke frontend. Jangan membuka file HTML langsung melalui `file://`, karena frontend perlu mengakses endpoint backend melalui web server.
 6. Untuk detail konfigurasi, migrasi database, dan penggunaan API, ikuti [README backend](backend/README.md) serta [README database](database/README.md).
 
 File `database.local.php` berisi konfigurasi lokal dan tidak boleh dibagikan atau digunakan untuk menyimpan kredensial produksi. Gunakan akun database khusus dengan izin minimum pada lingkungan produksi.

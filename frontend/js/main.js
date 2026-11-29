@@ -108,8 +108,4 @@ async function mulai() {
   }
 }
 
-<<<<<<< HEAD
 document.addEventListener('DOMContentLoaded', mulai);
-=======
-document.addEventListener('DOMContentLoaded', mulai);
->>>>>>> 881952e7b7f8010f8045496262c9d4b939b74b57

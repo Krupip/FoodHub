@@ -9,23 +9,16 @@
 }
 
 .foto-detail {
-<<<<<<< HEAD
-  width: 100%;
-  max-height: 340px;
-=======
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
   max-height: 420px;
->>>>>>> 881952e7b7f8010f8045496262c9d4b939b74b57
   margin: 0.8rem 0;
   border: 2px solid var(--hitam);
   border-radius: 12px;
   object-fit: cover;
 }
 
-<<<<<<< HEAD
-=======
 .foto-detail-kosong {
   display: grid;
   place-items: center;
@@ -34,7 +27,6 @@
   font-weight: 600;
 }
 
->>>>>>> 881952e7b7f8010f8045496262c9d4b939b74b57
 .atur-porsi {
   display: flex;
   align-items: center;
@@ -134,12 +126,7 @@ body[data-page="index"] .home-highlight p {
   .hero h1 {
     font-size: 1.7rem !important;
   }
-<<<<<<< HEAD
-}
-=======
-
   .foto-detail {
     aspect-ratio: 4 / 3;
   }
 }
->>>>>>> 881952e7b7f8010f8045496262c9d4b939b74b57

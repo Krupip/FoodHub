@@ -18,7 +18,7 @@ function buatTautan(daftar, aktif, awalan) {
 
 const logoSitus = `
   <a class="logo" href="${akar}index.html">
-    <img src="${akar}img/logo-foodhub.png" alt="FoodHub">
+    <img src="${akar}img/logo-foodhub.jpg" alt="FoodHub">
   </a>`;
 
 // Mengembalikan true jika server tidak bisa dihubungi
