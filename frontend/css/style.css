@@ -267,9 +267,7 @@ body[data-page="daftar-resep"] main > .container > .panel:first-child {
   padding: clamp(1.5rem, 4vw, 2.5rem);
   border-color: #f1d8a8;
   border-radius: 18px;
-  background:
-    radial-gradient(ellipse at 92% 10%, rgba(250, 204, 21, 0.2), transparent 18rem),
-    var(--putih);
+  background: var(--putih);
   box-shadow: 0 10px 28px rgba(28, 25, 23, 0.07);
 }
 
@@ -329,9 +327,7 @@ body[data-page="faq"] .faq .ph {
   padding: clamp(1.5rem, 4vw, 2.25rem);
   border: 1px solid #f1d8a8;
   border-radius: 18px;
-  background:
-    radial-gradient(ellipse at 90% 0, rgba(250, 204, 21, 0.2), transparent 17rem),
-    var(--putih);
+  background: var(--putih);
   box-shadow: 0 10px 28px rgba(28, 25, 23, 0.07);
 }
 

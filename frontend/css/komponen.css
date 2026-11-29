@@ -110,6 +110,16 @@
   background: var(--krem);
 }
 
+.chip.on {
+  background: var(--putih);
+  color: var(--hitam);
+}
+
+.chip.on:hover {
+  background: var(--krem);
+  color: var(--hitam);
+}
+
 .sts.tayang {
   border-color: #166534;
   background: #dcfce7;

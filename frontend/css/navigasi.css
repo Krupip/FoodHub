@@ -67,8 +67,7 @@
 }
 
 .nl a.on,
-#menu-samping a.on,
-.chip.on {
+#menu-samping a.on {
   background: var(--hitam);
   color: var(--putih);
 }
