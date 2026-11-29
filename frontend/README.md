@@ -61,5 +61,6 @@ Dari direktori `frontend/`, jalankan:
 
 ```sh
 node --check js/main.js
+node --check js/api.js
 node --test tests/auth.test.js
 ```

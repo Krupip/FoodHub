@@ -43,9 +43,10 @@ async function api(jalur, opsi = {}) {
   if (respons.ok && cekSesi) {
     // Simpan pengguna dan token CSRF dari server
     penggunaAktif = tokenCsrf = null;
-    penggunaAktif = validasiPengguna(data, aksi === 'me');
-    if (penggunaAktif && !tokenValid) throw new Error(PESAN_CSRF);
-    tokenCsrf = penggunaAktif ? tokenValid : null;
+    const pengguna = validasiPengguna(data, aksi === 'me');
+    if (pengguna && !tokenValid) throw new Error(PESAN_CSRF);
+    penggunaAktif = pengguna;
+    tokenCsrf = pengguna ? tokenValid : null;
   } else if ((respons.ok && aksi === 'logout') || (respons.status === 401 && !publik)) {
     penggunaAktif = tokenCsrf = null;
   } else if (tokenValid) {

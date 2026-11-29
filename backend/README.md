@@ -1117,10 +1117,11 @@ Tes frontend tanpa dependency tambahan:
 
 ```sh
 node --check frontend/js/main.js
+node --check frontend/js/api.js
 node --test frontend/tests/auth.test.js
 ```
 
-Tes Node memakai VM/mock DOM/fetch untuk memeriksa kontrak autentikasi, fail-closed, proteksi halaman, redirect, kegagalan logout, serta tidak adanya sumber autentikasi lokal. Regresi detail memeriksa tampilan data API, rating null, kegagalan API tanpa fallback demo, respons tidak lengkap, dan URL tanpa ID. Tes PHP menggunakan HTTP dan database lokal nyata, termasuk token remember. Belum ada pengujian browser nyata yang terotomatisasi.
+Tes Node memakai VM/mock DOM/fetch untuk memeriksa login, registrasi, validasi input, respons autentikasi fail-closed, proteksi halaman, redirect, token CSRF, logout, dan tidak adanya penyimpanan identitas di browser. Tes PHP menggunakan HTTP dan database lokal nyata, termasuk token remember serta daftar/detail resep. Pemeriksaan browser manual melengkapi smoke test halaman publik dan akses terlindungi; belum ada pengujian browser otomatis yang dikomit ke repositori.
 
 - Profil pengguna (11): membaca profil akun lengkap dari database, validasi nama 3–100 karakter dan bio opsional, penolakan manipulasi role/id/email, proteksi CSRF pada POST/PUT/PATCH, method DELETE ditolak 405.
 - Resep favorit (12): membaca daftar resep favorit terurut terbaru, menambah favorit dengan validasi status publikasi resep, menghapus favorit, proteksi CSRF pada POST/DELETE, method selain GET/POST/DELETE ditolak 405.
