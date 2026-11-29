@@ -1,7 +1,8 @@
 /* FoodHub - tombol.css
    Tombol bergaya Figma: border tebal dan bayangan keras. */
 
-.btn {
+.btn,
+.tombol {
   display: inline-block;
   padding: 0.55rem 1.25rem;
   border: 2px solid var(--hitam);
@@ -16,40 +17,48 @@
   transition: transform 0.1s, box-shadow 0.1s;
 }
 
-.btn:hover {
+.btn:hover,
+.tombol:hover {
   background: var(--merah-tua);
   text-decoration: none;
   transform: translate(-1px, -1px);
   box-shadow: 3px 3px 0 var(--hitam);
 }
 
-.btn:active {
+.btn:active,
+.tombol:active {
   transform: translate(1px, 1px);
   box-shadow: 1px 1px 0 var(--hitam);
 }
 
-.btn:disabled {
+.btn:disabled,
+.tombol:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 
-.btn.ghost {
+.btn.ghost,
+.tombol.ghost {
   background: var(--putih);
   color: var(--hitam);
 }
 
-.btn.danger {
+.btn.danger,
+.tombol.danger {
   background: #fee2e2;
   color: var(--merah);
   border-color: var(--merah);
 }
 
-.btn.danger:hover {
+.btn.danger:hover,
+.tombol.danger:hover {
   background: #fecaca;
 }
 
 .btn.sm,
-.btn.kecil {
+.btn.kecil,
+.tombol.sm,
+.tombol.kecil {
   padding: 0.35rem 0.85rem;
   font-size: 0.85rem;
 }
