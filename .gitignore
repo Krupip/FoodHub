@@ -1,8 +1,5 @@
 powershell.bat
 
-# Kredensial database lokal
-/backend/config/database.local.php
-
 # Redirect lokal
 /index.html
 
