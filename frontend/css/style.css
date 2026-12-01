@@ -109,9 +109,7 @@ a:hover {
 body[data-page="masuk"],
 body[data-page="daftar"] {
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 12% 18%, rgba(250, 204, 21, 0.18), transparent 34rem),
-    #fdf8f2;
+  background: #fdf8f2;
 }
 
 body[data-page="masuk"] main,
