@@ -58,7 +58,6 @@ CREATE TABLE `categories` (
 -- --------------------------------------------------------------------------
 CREATE TABLE `recipes` (
   `id`                INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `created_by`        INT UNSIGNED NULL COMMENT 'admin yang menambahkan',
   `title`             VARCHAR(150) NOT NULL,
   `slug`              VARCHAR(170) NOT NULL,
   `region`            VARCHAR(60)  NULL COMMENT 'asal daerah, mis. Sumatera Barat',
@@ -73,7 +72,6 @@ CREATE TABLE `recipes` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_recipes_slug` (`slug`),
   KEY `idx_recipes_title` (`title`),
-  CONSTRAINT `fk_recipes_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `chk_recipes_servings` CHECK (`servings` > 0),
   CONSTRAINT `chk_recipes_time`     CHECK (`cook_time_minutes` > 0)
 ) ENGINE=InnoDB;
@@ -196,21 +194,21 @@ INSERT INTO `categories` (`id`, `name`, `slug`) VALUES
   (5, 'Cepat', 'cepat'),
   (6, 'Anak Kos', 'anak-kos');
 
-INSERT INTO `recipes` (`id`, `created_by`, `title`, `slug`, `region`, `story`, `image_path`, `cook_time_minutes`, `difficulty`, `servings`, `created_at`) VALUES
-  (1, 1, 'Rendang Daging Sapi', 'rendang-daging-sapi', 'Sumatera Barat', 'Olahan daging sapi empuk kaya rempah khas Minangkabau yang dimasak perlahan hingga santan mengering dan bumbu meresap sempurna.', 'img/rendang.jpg', 180, 'sulit', 6, '2026-08-05 08:00:00'),
-  (2, 1, 'Gulai Itiak', 'gulai-itiak', 'Sumatera Barat', 'Gulai bebek muda khas Koto Gadang Bukittinggi dengan lumuran sambal cabai hijau berlimpah dan santan gurih aromatik.', 'img/gulai-itiak.jpg', 120, 'sedang', 4, '2026-08-05 08:00:00'),
-  (3, 1, 'Sate Padang', 'sate-padang', 'Sumatera Barat', 'Sate lidah dan daging sapi empuk dengan siraman kuah kuning kental kaya rempah kunyit, serai, dan lada gurih pedas.', 'img/sate-padang.jpg', 60, 'sedang', 4, '2026-08-05 08:00:00'),
-  (4, 1, 'Pempek Kapal Selam', 'pempek-kapal-selam', 'Sumatera Selatan', 'Olahan ikan tenggiri kenyal khas Palembang berisi telur utuh, digoreng garing lalu disajikan dengan cuko pedas manis asam.', 'img/pempek.jpg', 90, 'sedang', 6, '2026-08-05 08:00:00'),
-  (5, 1, 'Soto Ayam Lamongan', 'soto-ayam-lamongan', 'Jawa Timur', 'Soto ayam berkuah kuning bening gurih segar dengan taburan bubuk koya gurih renyah dari kerupuk udang dan bawang putih.', 'img/soto-lamongan.jpg', 60, 'sedang', 4, '2026-08-05 08:00:00'),
-  (6, 1, 'Rawon Daging Sapi', 'rawon-daging-sapi', 'Jawa Timur', 'Sup daging sapi khas Jawa Timur berwarna hitam pekat dari kluwek matang, disajikan bersama sambal terasi dan tauge pendek segar.', 'img/rawon.jpg', 90, 'sedang', 5, '2026-08-05 08:00:00'),
-  (7, 1, 'Gudeg Jogja', 'gudeg-jogja', 'DI Yogyakarta', 'Nangka muda dimasak perlahan berjam-jam dengan santan kental, gula aren murni, dan daun jati hingga cokelat kemerahan manis legit.', 'img/gudeg.jpg', 240, 'sulit', 6, '2026-08-05 08:00:00'),
-  (8, 1, 'Sate Lilit Bali', 'sate-lilit-bali', 'Bali', 'Cincangan daging ikan tenggiri lembut berpadu parutan kelapa muda dan rempah base genep khas Bali, dililitkan di batang serai harum.', 'img/sate-lilit.jpg', 50, 'sedang', 4, '2026-08-05 08:00:00'),
-  (9, 1, 'Ayam Betutu', 'ayam-betutu', 'Bali', 'Ayam kampung utuh berbalur rempah bumbu genep komplit pedas gurih, dibungkus daun pisang lalu dipanggang matang meresap.', 'img/ayam-betutu.jpg', 120, 'sedang', 5, '2026-08-05 08:00:00'),
-  (10, 1, 'Papeda Kuah Kuning', 'papeda-kuah-kuning', 'Papua', 'Papeda sagu kenyal lembut khas pesisir timur Nusantara disiram sup ikan tongkol kuah kuning beraroma kemangi dan asam jeruk nipis.', 'img/papeda.jpg', 45, 'sedang', 4, '2026-08-05 08:00:00'),
-  (11, 1, 'Gado-Gado Betawi', 'gado-gado-betawi', 'DKI Jakarta', 'Salad tradisional Betawi dari aneka sayuran rebus segar, tahu tempe goreng, disiram saus kacang tanah legit gurih beraroma limau.', 'img/gado-gado.jpg', 35, 'mudah', 3, '2026-08-05 08:00:00'),
-  (12, 1, 'Es Cendol Dawet', 'es-cendol-dawet', 'Jawa Tengah', 'Minuman es tradisional Jawa dengan cendol pandan hijau kenyal, siraman santan gurih segar, dan kinca gula kelapa nangka wangi.', 'img/es-cendol.jpg', 40, 'sedang', 4, '2026-08-05 08:00:00'),
-  (13, 1, 'Nasi Liwet Solo', 'nasi-liwet-solo', 'Jawa Tengah', 'Nasi gurih harum berbalur santan dan rempah daun salam, disajikan hangat dengan suwiran ayam opor lembut, sayur labu siam, dan areh santan.', 'img/nasi-liwet.jpg', 60, 'sedang', 4, '2026-08-05 08:00:00'),
-  (14, 1, 'Soto Makassar', 'soto-makassar', 'Sulawesi Selatan', 'Sup daging sapi khas Makassar berkuah kaldu pekat gurih berbumbu rempah kacang tanah sangrai, disajikan bersama ketupat daun kelapa.', 'img/soto-makassar.jpg', 90, 'sedang', 5, '2026-08-05 08:00:00');
+INSERT INTO `recipes` (`id`, `title`, `slug`, `region`, `story`, `image_path`, `cook_time_minutes`, `difficulty`, `servings`, `created_at`) VALUES
+  (1, 'Rendang Daging Sapi', 'rendang-daging-sapi', 'Sumatera Barat', 'Olahan daging sapi empuk kaya rempah khas Minangkabau yang dimasak perlahan hingga santan mengering dan bumbu meresap sempurna.', 'img/rendang.jpg', 180, 'sulit', 6, '2026-08-05 08:00:00'),
+  (2, 'Gulai Itiak', 'gulai-itiak', 'Sumatera Barat', 'Gulai bebek muda khas Koto Gadang Bukittinggi dengan lumuran sambal cabai hijau berlimpah dan santan gurih aromatik.', 'img/gulai-itiak.jpg', 120, 'sedang', 4, '2026-08-05 08:00:00'),
+  (3, 'Sate Padang', 'sate-padang', 'Sumatera Barat', 'Sate lidah dan daging sapi empuk dengan siraman kuah kuning kental kaya rempah kunyit, serai, dan lada gurih pedas.', 'img/sate-padang.jpg', 60, 'sedang', 4, '2026-08-05 08:00:00'),
+  (4, 'Pempek Kapal Selam', 'pempek-kapal-selam', 'Sumatera Selatan', 'Olahan ikan tenggiri kenyal khas Palembang berisi telur utuh, digoreng garing lalu disajikan dengan cuko pedas manis asam.', 'img/pempek.jpg', 90, 'sedang', 6, '2026-08-05 08:00:00'),
+  (5, 'Soto Ayam Lamongan', 'soto-ayam-lamongan', 'Jawa Timur', 'Soto ayam berkuah kuning bening gurih segar dengan taburan bubuk koya gurih renyah dari kerupuk udang dan bawang putih.', 'img/soto-lamongan.jpg', 60, 'sedang', 4, '2026-08-05 08:00:00'),
+  (6, 'Rawon Daging Sapi', 'rawon-daging-sapi', 'Jawa Timur', 'Sup daging sapi khas Jawa Timur berwarna hitam pekat dari kluwek matang, disajikan bersama sambal terasi dan tauge pendek segar.', 'img/rawon.jpg', 90, 'sedang', 5, '2026-08-05 08:00:00'),
+  (7, 'Gudeg Jogja', 'gudeg-jogja', 'DI Yogyakarta', 'Nangka muda dimasak perlahan berjam-jam dengan santan kental, gula aren murni, dan daun jati hingga cokelat kemerahan manis legit.', 'img/gudeg.jpg', 240, 'sulit', 6, '2026-08-05 08:00:00'),
+  (8, 'Sate Lilit Bali', 'sate-lilit-bali', 'Bali', 'Cincangan daging ikan tenggiri lembut berpadu parutan kelapa muda dan rempah base genep khas Bali, dililitkan di batang serai harum.', 'img/sate-lilit.jpg', 50, 'sedang', 4, '2026-08-05 08:00:00'),
+  (9, 'Ayam Betutu', 'ayam-betutu', 'Bali', 'Ayam kampung utuh berbalur rempah bumbu genep komplit pedas gurih, dibungkus daun pisang lalu dipanggang matang meresap.', 'img/ayam-betutu.jpg', 120, 'sedang', 5, '2026-08-05 08:00:00'),
+  (10, 'Papeda Kuah Kuning', 'papeda-kuah-kuning', 'Papua', 'Papeda sagu kenyal lembut khas pesisir timur Nusantara disiram sup ikan tongkol kuah kuning beraroma kemangi dan asam jeruk nipis.', 'img/papeda.jpg', 45, 'sedang', 4, '2026-08-05 08:00:00'),
+  (11, 'Gado-Gado Betawi', 'gado-gado-betawi', 'DKI Jakarta', 'Salad tradisional Betawi dari aneka sayuran rebus segar, tahu tempe goreng, disiram saus kacang tanah legit gurih beraroma limau.', 'img/gado-gado.jpg', 35, 'mudah', 3, '2026-08-05 08:00:00'),
+  (12, 'Es Cendol Dawet', 'es-cendol-dawet', 'Jawa Tengah', 'Minuman es tradisional Jawa dengan cendol pandan hijau kenyal, siraman santan gurih segar, dan kinca gula kelapa nangka wangi.', 'img/es-cendol.jpg', 40, 'sedang', 4, '2026-08-05 08:00:00'),
+  (13, 'Nasi Liwet Solo', 'nasi-liwet-solo', 'Jawa Tengah', 'Nasi gurih harum berbalur santan dan rempah daun salam, disajikan hangat dengan suwiran ayam opor lembut, sayur labu siam, dan areh santan.', 'img/nasi-liwet.jpg', 60, 'sedang', 4, '2026-08-05 08:00:00'),
+  (14, 'Soto Makassar', 'soto-makassar', 'Sulawesi Selatan', 'Sup daging sapi khas Makassar berkuah kaldu pekat gurih berbumbu rempah kacang tanah sangrai, disajikan bersama ketupat daun kelapa.', 'img/soto-makassar.jpg', 90, 'sedang', 5, '2026-08-05 08:00:00');
 
 INSERT INTO `recipe_categories` (`recipe_id`, `category_id`) VALUES
   (1, 1),

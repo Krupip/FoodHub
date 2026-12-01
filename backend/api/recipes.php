@@ -16,11 +16,9 @@ if (array_key_exists('id', $_GET)) {
     $stmt = $pdo->prepare(
         'SELECT v.id, v.title, v.slug, v.region, r.story, v.image_path,
                 v.cook_time_minutes, v.difficulty, v.servings, v.is_published,
-                v.created_at, v.avg_rating, v.review_count, v.favorite_count,
-                u.name AS author
+                v.created_at, v.avg_rating, v.review_count, v.favorite_count
          FROM v_recipe_cards v
          JOIN recipes r ON r.id = v.id
-         LEFT JOIN users u ON u.id = r.created_by
          WHERE v.id = ? AND v.is_published = 1'
     );
     $stmt->execute([$id]);
@@ -103,7 +101,7 @@ if (array_key_exists('id', $_GET)) {
         'review_count' => (int) $row['review_count'],
         'favorite_count' => (int) $row['favorite_count'],
         'categories' => $categories,
-        'author' => $row['author'] ?? 'Tim FoodHub',
+        'author' => 'Tim FoodHub',
         'ingredients' => $ingredients,
         'steps' => $steps,
         'reviews' => $reviews,

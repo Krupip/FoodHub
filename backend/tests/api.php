@@ -1302,8 +1302,6 @@ expect(in_array('Allow: GET', $statsPostRes['headers'], true), 'Header Allow men
         expect(in_array('Allow: GET', $response['headers'], true), 'Daftar resep mengirim Allow: GET untuk ' . $method . '.');
     }
     // ---- 10B: detail resep publik dan status favorit berdasarkan sesi asli ----
-    $stmt = $testPdo->prepare('UPDATE recipes SET created_by = ? WHERE id = ?');
-    $stmt->execute([$memberIds[0], $recipeIds['b']]);
     $stmt = $testPdo->prepare('SELECT name FROM users WHERE id = ?');
     $stmt->execute([$memberIds[0]]);
     $authorName = $stmt->fetchColumn();
@@ -1326,7 +1324,7 @@ expect(in_array('Allow: GET', $statsPostRes['headers'], true), 'Header Allow men
     foreach ($recipeB as $field => $value) {
         expect($recipe[$field] === $value, 'Field detail konsisten dengan daftar: ' . $field);
     }
-    expect($recipe['author'] === $authorName && $recipe['is_favorite'] === false, 'Penulis berasal dari database dan anonim bukan pemilik favorit.');
+    expect($recipe['author'] === 'Tim FoodHub' && $recipe['is_favorite'] === false, 'Penulis selalu Tim FoodHub dan anonim bukan pemilik favorit.');
     expect($recipe['ingredients'] === [
         ['name' => 'Bahan pecahan ✓', 'quantity' => 1.25, 'unit' => 'sdm'],
         ['name' => 'bahanrahasia' . $unique . ' satu', 'quantity' => 1, 'unit' => 'g'],

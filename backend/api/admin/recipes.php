@@ -11,7 +11,7 @@ if (!in_array($requestMethod, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) 
     sendErrorResponse('Metode HTTP tidak diizinkan.', 405);
 }
 
-$user = requireAdmin();
+requireAdmin();
 $pdo = getDatabaseConnection();
 
 function generateRecipeSlug(PDO $pdo, string $title, ?int $currentRecipeId = null): string
@@ -128,11 +128,10 @@ if ($requestMethod === 'GET') {
         }
 
         $stmt = $pdo->prepare(
-            'SELECT r.id, r.created_by, r.title, r.slug, r.region, r.story, r.image_path,
+            'SELECT r.id, r.title, r.slug, r.region, r.story, r.image_path,
                     r.cook_time_minutes, r.difficulty, r.servings, r.is_published,
-                    r.created_at, r.updated_at, u.name AS author
+                    r.created_at, r.updated_at
              FROM recipes r
-             LEFT JOIN users u ON u.id = r.created_by
              WHERE r.id = ?'
         );
         $stmt->execute([$id]);
@@ -171,8 +170,7 @@ if ($requestMethod === 'GET') {
         sendJsonResponse([
             'recipe' => [
                 'id' => (int) $row['id'],
-                'created_by' => $row['created_by'] === null ? null : (int) $row['created_by'],
-                'author' => $row['author'] ?? 'Tim FoodHub',
+                'author' => 'Tim FoodHub',
                 'title' => $row['title'],
                 'slug' => $row['slug'],
                 'region' => $row['region'],
@@ -414,12 +412,12 @@ try {
     } else {
         $slug = generateRecipeSlug($pdo, $title);
         $stmt = $pdo->prepare(
-            'INSERT INTO recipes (created_by, title, slug, region, story, image_path,
+            'INSERT INTO recipes (title, slug, region, story, image_path,
                                   cook_time_minutes, difficulty, servings, is_published)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
-            $user['id'], $title, $slug, $region, $story, $imagePath,
+            $title, $slug, $region, $story, $imagePath,
             $cookTime, $difficulty, $servings, (int) $isPublished,
         ]);
         $recipeId = (int) $pdo->lastInsertId();

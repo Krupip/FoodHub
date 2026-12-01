@@ -7,6 +7,7 @@ MySQL/MariaDB (Laragon/XAMPP), 9 tabel + 1 view, relasi dengan primary key & for
 | `foodhub.sql` | File ekspor: membuat database `foodhub`, semua tabel, view, dan data awal |
 | `queries.sql` | Contoh query untuk setiap halaman |
 | `migrations/001_remember_tokens.sql` | Menambahkan tabel token Ingat saya ke database lama tanpa menghapus data |
+| `migrations/002_drop_recipes_created_by.sql` | Menghapus kolom `created_by` dari tabel `recipes` pada database lama tanpa menghapus data resep |
 
 ## Cara import
 
@@ -49,7 +50,6 @@ Kelola Resep (admin)
 
 ```mermaid
 erDiagram
-    users ||--o{ recipes : "menambahkan (admin)"
     users ||--o{ favorites : menyimpan
     users ||--o{ reviews : menulis
     users ||--o{ remember_tokens : "login persisten"

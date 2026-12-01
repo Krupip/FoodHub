@@ -83,8 +83,8 @@ FROM v_recipe_cards ORDER BY created_at DESC;
 
 -- TAMBAH RESEP (pakai transaksi)
 -- START TRANSACTION;
--- INSERT INTO recipes (created_by, title, slug, region, story, image_path,
---                      cook_time_minutes, difficulty, servings) VALUES (?,?,?,?,?,?,?,?,?);
+-- INSERT INTO recipes (title, slug, region, story, image_path,
+--                      cook_time_minutes, difficulty, servings) VALUES (?,?,?,?,?,?,?,?);
 -- SET @rid = LAST_INSERT_ID();          -- di PHP: $conn->insert_id
 -- INSERT INTO recipe_categories (recipe_id, category_id) VALUES (@rid, ?);
 -- INSERT INTO recipe_ingredients (recipe_id, name, quantity, unit, sort_order) VALUES (@rid, ?, ?, ?, ?);

@@ -601,7 +601,7 @@ Respons berupa `{"recipe": {...}}`, bukan array `recipes`. Objek resep memuat **
 
 | Field | Bentuk dan arti |
 |---|---|
-| `author` | Nama pembuat dari tabel users; `Tim FoodHub` jika tidak ada pembuat |
+| `author` | Selalu `Tim FoodHub` (resep hanya dikelola admin) |
 | `ingredients` | Array objek `{name, quantity, unit}`, sesuai urutan `sort_order`, lalu ID |
 | `steps` | Array teks instruksi sesuai `step_number` |
 | `reviews` | Array objek `{user_name, rating, comment, created_at}`, terbaru dahulu; ID menurun jika waktunya sama |
