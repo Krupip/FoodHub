@@ -1118,7 +1118,6 @@ Tes frontend tanpa dependency tambahan:
 ```sh
 node --check frontend/js/main.js
 node --check frontend/js/api.js
-node --test frontend/tests/auth.test.js
 ```
 
 Tes Node memakai VM/mock DOM/fetch untuk memeriksa login, registrasi, validasi input, respons autentikasi fail-closed, proteksi halaman, redirect, token CSRF, logout, dan tidak adanya penyimpanan identitas di browser. Tes PHP menggunakan HTTP dan database lokal nyata, termasuk token remember serta daftar/detail resep. Pemeriksaan browser manual melengkapi smoke test halaman publik dan akses terlindungi; belum ada pengujian browser otomatis yang dikomit ke repositori.

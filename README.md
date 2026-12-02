@@ -54,7 +54,6 @@ FoodHub/
 │   ├── admin/                     # Halaman admin
 │   ├── css/style.css              # Gaya antarmuka
 │   ├── js/main.js                 # Interaksi halaman dan komunikasi API
-│   ├── tests/auth.test.js         # Pengujian autentikasi frontend
 │   └── img/                       # Logo dan gambar resep
 ├── backend/
 │   ├── api/                       # Endpoint API
