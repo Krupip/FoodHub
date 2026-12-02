@@ -15,7 +15,7 @@ async function muatTabel(tabel, jalur, kunci, buatBaris, pesanKosong) {
     || `<tr><td colspan="6" class="kosong">${pesanKosong}</td></tr>`;
 }
 
-// Satu pendengar klik untuk semua tombol di dalam tabel
+// Satu klik untuk semua tombol di dalam tabel
 function aksiTabel(tabel, pemilih, tugas, pesanGagal) {
   tabel.addEventListener('click', async event => {
     const tombol = event.target.closest(pemilih);
