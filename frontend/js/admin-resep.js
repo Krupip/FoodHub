@@ -88,6 +88,12 @@ HALAMAN['kelola-resep'] = async function () {
 
   $('#btnTambahResep').addEventListener('click', () => bukaForm('Tambah Resep Baru'));
   $('#formCancel').addEventListener('click', () => { bukaForm(''); panel.hidden = true; });
+  $('#cariResepAdmin')?.addEventListener('input', event => {
+    const kata = event.target.value.trim().toLowerCase();
+    $$('#resepTableBody tr').forEach(baris => {
+      baris.hidden = kata ? !baris.textContent.toLowerCase().includes(kata) : false;
+    });
+  });
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
