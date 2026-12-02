@@ -32,7 +32,7 @@ Aplikasi terdiri dari frontend HTML, CSS, dan JavaScript; backend API PHP; serta
 | Bagian | Teknologi |
 |---|---|
 | Frontend | HTML, CSS, Vanilla JavaScript |
-| Backend | PHP dan PDO |
+| Backend | PHP dan MySQLi |
 | Database | MySQL/MariaDB |
 | Pengujian frontend | Node.js `node:test` |
 | Pengujian API | PHP CLI |
@@ -79,7 +79,7 @@ Penjelasan dan instruksi teknis tiap bagian tersedia di:
 1. Browser memuat halaman frontend dari web server lokal.
 2. JavaScript frontend mengirim request ke endpoint pada `backend/api/`.
 3. Backend memvalidasi request, sesi pengguna, hak akses, dan token CSRF untuk operasi yang mengubah data.
-4. Backend menggunakan PDO untuk membaca atau memperbarui database MySQL/MariaDB.
+4. Backend menggunakan MySQLi untuk membaca atau memperbarui database MySQL/MariaDB.
 5. Backend mengirim respons JSON yang dipakai frontend untuk memperbarui tampilan.
 
 Halaman publik dapat dibuka tanpa akun. Fitur profil dan favorit memerlukan pengguna yang masuk. Endpoint pengelolaan dan statistik admin memerlukan akun admin. Jangan mengandalkan penyembunyian tombol di frontend sebagai kontrol akses; pemeriksaan akses dilakukan kembali oleh backend.
@@ -89,7 +89,7 @@ Halaman publik dapat dibuka tanpa akun. Fitur profil dan favorit memerlukan peng
 ### Prasyarat
 
 - Laragon atau XAMPP dengan Apache/Nginx dan MySQL/MariaDB.
-- PHP dengan ekstensi `pdo_mysql` dan `mbstring`, serta dukungan session.
+- PHP dengan ekstensi `mysqli` dan `mbstring`, serta dukungan session.
 - Node.js untuk menjalankan pengujian frontend.
 
 ### Langkah persiapan

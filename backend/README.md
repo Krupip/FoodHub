@@ -1,11 +1,11 @@
 # Backend FoodHub
 
-## Koneksi database (PDO)
+## Koneksi database (MySQLi)
 
 ### 1. Persiapan
 
 - Jalankan MySQL/MariaDB melalui Laragon.
-- Pastikan PHP mengaktifkan ekstensi `pdo_mysql` dan `mbstring` (untuk validasi panjang nama/password Unicode pada registrasi).
+- Pastikan PHP mengaktifkan ekstensi `mysqli` dan `mbstring` (untuk validasi panjang nama/password Unicode pada registrasi).
 - Import `database/foodhub.sql` jika database belum tersedia. **File tersebut menghapus database `foodhub` yang sudah ada sebelum membuat ulang. Backup data penting terlebih dahulu.**
 
 ### 2. Konfigurasi lokal
@@ -45,14 +45,17 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 
-$pdo = getDatabaseConnection();
+$conn = getDatabaseConnection();
 
-$stmt = $pdo->prepare(
+$stmt = mysqli_prepare(
+    $conn,
     'SELECT id, name, slug FROM categories WHERE id = ?'
 );
-$stmt->execute([1]);
+mysqli_stmt_bind_param($stmt, 'i', $id);
+$id = 1;
+mysqli_stmt_execute($stmt);
 
-$category = $stmt->fetch();
+$category = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 ```
 
 Gunakan placeholder untuk input pengguna. Jangan menyambungkan input pengguna langsung ke string SQL. Placeholder berlaku untuk nilai; nama kolom atau pilihan sorting harus ditentukan melalui whitelist.
@@ -60,9 +63,9 @@ Gunakan placeholder untuk input pengguna. Jangan menyambungkan input pengguna la
 Fungsi `getDatabaseConnection()` membuka koneksi saat pertama kali dipanggil dan menggunakan kembali koneksi tersebut selama request PHP yang sama. Pengaturan koneksi:
 
 - Charset `utf8mb4`.
-- Error database menjadi exception (`PDO::ERRMODE_EXCEPTION`).
-- Hasil query berupa associative array (`PDO::FETCH_ASSOC`).
-- Prepared statement native (`PDO::ATTR_EMULATE_PREPARES = false`).
+- Error koneksi ditangani secara manual dengan `mysqli_connect_error()`.
+- Hasil query berupa associative array (`MYSQLI_ASSOC`).
+- Prepared statement menggunakan `mysqli_prepare()`.
 
 ### 4. Menguji koneksi
 
@@ -70,7 +73,7 @@ Dari terminal di direktori utama proyek `FoodHub`, jalankan:
 
 ```sh
 php -l backend/config/database.php
-php -r 'require "backend/config/database.php"; $pdo = getDatabaseConnection(); echo $pdo->query("SELECT DATABASE()")->fetchColumn(), PHP_EOL;'
+php -r 'require "backend/config/database.php"; $conn = getDatabaseConnection(); $res = mysqli_query($conn, "SELECT DATABASE()"); echo mysqli_fetch_row($res)[0], PHP_EOL;'
 ```
 
 Jika berhasil, perintah kedua menampilkan `foodhub`. Pengujian ini hanya membaca database, tidak mengubah data.
@@ -78,7 +81,7 @@ Jika berhasil, perintah kedua menampilkan `foodhub`. Pengujian ini hanya membaca
 ### 5. Penanganan kegagalan
 
 - Konfigurasi belum tersedia: buat `database.local.php` dari file contoh.
-- Ekstensi belum aktif: aktifkan `pdo_mysql` di konfigurasi PHP yang digunakan, lalu restart web server.
+- Ekstensi belum aktif: aktifkan `mysqli` di konfigurasi PHP yang digunakan, lalu restart web server.
 - Koneksi gagal: periksa layanan database, host, port, username, password, dan keberadaan database `foodhub`. Detail kesalahan driver dicatat melalui `error_log()` PHP, bukan dimasukkan ke pesan exception publik.
 
 Endpoint API memuat `backend/includes/bootstrap.php` untuk menggunakan penanganan error bersama. Exception yang tidak ditangani menghasilkan respons JSON `500` dengan pesan umum; detail kesalahan dicatat melalui `error_log()`. Bootstrap menonaktifkan `display_errors` dan mengaktifkan `log_errors` untuk request API. Tetap terapkan konfigurasi tersebut pada PHP produksi, termasuk untuk error yang terjadi sebelum bootstrap dijalankan. Jangan sediakan file konfigurasi, log, atau backup database sebagai unduhan publik.
@@ -1077,7 +1080,7 @@ Dari direktori utama proyek, jalankan:
 php backend/tests/api.php
 ```
 
-Syarat: PHP CLI dengan `pdo_mysql`, `mbstring`, session, `proc_open` dan HTTP stream aktif, serta database lokal yang sudah dikonfigurasi dan memiliki tabel `remember_tokens`. Script menjalankan server PHP sementara pada port lokal yang tersedia, kemudian menghentikannya dan menghapus router sementara setelah selesai. Tidak perlu menjalankan server pengujian sendiri.
+Syarat: PHP CLI dengan `mysqli`, `mbstring`, session, `proc_open` dan HTTP stream aktif, serta database lokal yang sudah dikonfigurasi dan memiliki tabel `remember_tokens`. Script menjalankan server PHP sementara pada port lokal yang tersedia, kemudian menghentikannya dan menghapus router sementara setelah selesai. Tidak perlu menjalankan server pengujian sendiri.
 
 Pengujian mencakup:
 
