@@ -123,17 +123,6 @@ Endpoint utama berada di `backend/api/`:
 
 Rincian method HTTP, parameter, contoh request, bentuk respons, dan aturan validasi dijelaskan di [README backend](backend/README.md).
 
-## Data dan keamanan
-
-- Database menyimpan akun, resep, kategori, bahan, langkah memasak, favorit, ulasan, dan token login persisten.
-- Password akun disimpan dalam bentuk hash, bukan sebagai teks biasa.
-- Operasi yang mengubah data dilindungi validasi CSRF.
-- Endpoint member dan admin memeriksa autentikasi serta peran di backend.
-- Query database menggunakan PDO; input pengguna perlu divalidasi dan query memakai prepared statement.
-- Resep tersembunyi tidak ditampilkan dalam daftar publik.
-- Penghapusan resep atau pengguna dapat menghapus data terkait melalui relasi database. Lihat catatan cascade pada [README database](database/README.md).
-- Kredensial, file konfigurasi lokal, dan log internal tidak boleh dipublikasikan.
-
 ## Menjalankan pengujian
 
 Jalankan dari direktori utama proyek.
