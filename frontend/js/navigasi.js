@@ -42,7 +42,8 @@ function buatMenuAkun(u) {
   }
   const tautanAdmin = u.role === 'admin' ? `<a href="${akar}admin/dasbor.html">Admin</a>` : '';
   return `
-    <div class="acc">
+    <div class="acc" style="display:flex;align-items:center;gap:0.6rem;">
+      <span class="muted sm">Halo, ${esc(u.name)}</span>
       <button class="av" id="avb" type="button">${esc(u.name[0].toUpperCase())}</button>
       <div class="dd" id="dd" hidden>
         <div class="dn">${esc(u.name)}<small>${esc(u.email)}</small></div>
