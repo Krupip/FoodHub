@@ -143,7 +143,6 @@ Jalankan dari direktori utama proyek.
 ```sh
 node --check frontend/js/main.js
 node --check frontend/js/api.js
-node --test frontend/tests/auth.test.js
 ```
 
 ### Pengujian API
