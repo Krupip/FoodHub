@@ -1,178 +1,60 @@
 <?php
 
-declare(strict_types=1);
-
+// Memuat file bootstrap (koneksi database, fungsi JSON, validasi, dan cek login)
 require_once __DIR__ . '/../../includes/bootstrap.php';
 
-$requestMethod = $_SERVER['REQUEST_METHOD'] ?? '';
-
-if (!in_array($requestMethod, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) {
-    header('Allow: GET, POST, PUT, PATCH, DELETE');
-    sendErrorResponse('Metode HTTP tidak diizinkan.', 405);
-}
-
+// Pastikan yang mengakses halaman ini sudah login sebagai admin
 requireAdmin();
-$pdo = getDatabaseConnection();
 
-function generateRecipeSlug(PDO $pdo, string $title, ?int $currentRecipeId = null): string
-{
-    $base = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $title), '-'));
-    if ($base === '') {
-        $base = 'resep';
-    }
-    $slug = $base;
-    $suffix = 1;
-    while (true) {
-        $sql = 'SELECT id FROM recipes WHERE slug = ?';
-        $params = [$slug];
-        if ($currentRecipeId !== null) {
-            $sql .= ' AND id != ?';
-            $params[] = $currentRecipeId;
-        }
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        if ($stmt->fetch() === false) {
-            return $slug;
-        }
-        $suffix++;
-        $slug = $base . '-' . $suffix;
-    }
-}
+// Ambil koneksi database mysqli
+$conn = getDatabaseConnection();
 
-function syncRecipeCategories(PDO $pdo, int $recipeId, array $categories): void
-{
-    $stmtDelete = $pdo->prepare('DELETE FROM recipe_categories WHERE recipe_id = ?');
-    $stmtDelete->execute([$recipeId]);
+// Cek metode HTTP yang dikirim frontend (GET, POST, PUT, PATCH, atau DELETE)
+$method = $_SERVER['REQUEST_METHOD'];
 
-    $stmtFind = $pdo->prepare('SELECT id FROM categories WHERE name = ? OR slug = ? LIMIT 1');
-    $stmtInsert = $pdo->prepare('INSERT IGNORE INTO recipe_categories (recipe_id, category_id) VALUES (?, ?)');
+// 1. GET: Ambil 1 resep (jika ada ?id=) atau semua resep (dijalankan ketika admin menekan tombol edit)
+if ($method === 'GET') {
+    if (isset($_GET['id'])) {
+        // Ubah parameter id dari URL menjadi angka bulat
+        $id = (int) $_GET['id'];
 
-    foreach ($categories as $cat) {
-        if (!is_string($cat) || trim($cat) === '') {
-            continue;
-        }
-        $cat = trim($cat);
-        $stmtFind->execute([$cat, $cat]);
-        $catId = $stmtFind->fetchColumn();
-        if ($catId !== false) {
-            $stmtInsert->execute([$recipeId, (int) $catId]);
-        }
-    }
-}
-
-function syncRecipeIngredients(PDO $pdo, int $recipeId, array $ingredients): void
-{
-    $stmtDelete = $pdo->prepare('DELETE FROM recipe_ingredients WHERE recipe_id = ?');
-    $stmtDelete->execute([$recipeId]);
-
-    $stmtInsert = $pdo->prepare(
-        'INSERT INTO recipe_ingredients (recipe_id, name, quantity, unit, sort_order)
-         VALUES (?, ?, ?, ?, ?)'
-    );
-
-    $sortOrder = 1;
-    foreach ($ingredients as $ing) {
-        if (is_string($ing)) {
-            $name = trim($ing);
-            $qty = null;
-            $unit = null;
-        } elseif (is_array($ing)) {
-            $name = trim((string) ($ing['name'] ?? ''));
-            $qty = isset($ing['quantity']) && is_numeric($ing['quantity']) ? (float) $ing['quantity'] : null;
-            $unit = isset($ing['unit']) && is_string($ing['unit']) ? trim($ing['unit']) : null;
-            if ($unit === '') {
-                $unit = null;
-            }
-        } else {
-            continue;
-        }
-
-        if ($name === '') {
-            continue;
-        }
-
-        $stmtInsert->execute([$recipeId, $name, $qty, $unit, $sortOrder++]);
-    }
-}
-
-function syncRecipeSteps(PDO $pdo, int $recipeId, array $steps): void
-{
-    $stmtDelete = $pdo->prepare('DELETE FROM recipe_steps WHERE recipe_id = ?');
-    $stmtDelete->execute([$recipeId]);
-
-    $stmtInsert = $pdo->prepare(
-        'INSERT INTO recipe_steps (recipe_id, step_number, instruction)
-         VALUES (?, ?, ?)'
-    );
-
-    $stepNumber = 1;
-    foreach ($steps as $step) {
-        if (!is_string($step)) {
-            continue;
-        }
-        $instruction = trim($step);
-        if ($instruction === '') {
-            continue;
-        }
-        $stmtInsert->execute([$recipeId, $stepNumber++, $instruction]);
-    }
-}
-
-if ($requestMethod === 'GET') {
-    session_write_close();
-
-    if (array_key_exists('id', $_GET)) {
-        $id = readQueryInt('id', 1, 4294967295);
-        if ($id === null) {
-            sendErrorResponse('Parameter id wajib diisi dengan bilangan bulat positif.', 422);
-        }
-
-        $stmt = $pdo->prepare(
-            'SELECT r.id, r.title, r.slug, r.region, r.story, r.image_path,
-                    r.cook_time_minutes, r.difficulty, r.servings, r.is_published,
-                    r.created_at, r.updated_at
-             FROM recipes r
-             WHERE r.id = ?'
-        );
-        $stmt->execute([$id]);
-        $row = $stmt->fetch();
-
-        if ($row === false) {
+        // Cari data utama resep berdasarkan id
+        $res = mysqli_query($conn, "SELECT * FROM recipes WHERE id = $id");
+        $row = mysqli_fetch_assoc($res);
+        if (!$row) {
             sendErrorResponse('Resep tidak ditemukan.', 404);
         }
 
-        $stmt = $pdo->prepare(
-            'SELECT c.name FROM recipe_categories rc
-             JOIN categories c ON c.id = rc.category_id
-             WHERE rc.recipe_id = ? ORDER BY c.name'
-        );
-        $stmt->execute([$id]);
-        $categories = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        // Ambil kategori dari tabel categories join dengan recipe_categories
+        $categories = [];
+        $qCat = mysqli_query($conn, "SELECT c.name FROM recipe_categories rc JOIN categories c ON c.id = rc.category_id WHERE rc.recipe_id = $id");
+        while ($c = mysqli_fetch_assoc($qCat)) {
+            $categories[] = $c['name'];
+        }
 
-        $stmt = $pdo->prepare(
-            'SELECT name, quantity, unit FROM recipe_ingredients
-             WHERE recipe_id = ? ORDER BY sort_order, id'
-        );
-        $stmt->execute([$id]);
-        $ingredients = array_map(static fn (array $i): array => [
-            'name' => $i['name'],
-            'quantity' => $i['quantity'] === null ? null : (float) $i['quantity'],
-            'unit' => $i['unit'],
-        ], $stmt->fetchAll());
+        // Ambil bahan-bahan resep berurutan sesuai sort_order
+        $ingredients = [];
+        $qIng = mysqli_query($conn, "SELECT name, quantity, unit FROM recipe_ingredients WHERE recipe_id = $id ORDER BY sort_order, id");
+        while ($i = mysqli_fetch_assoc($qIng)) {
+            // Jika takaran bukan NULL (secukupnya), ubah jadi angka desimal (float)
+            if ($i['quantity'] !== null) {
+                $i['quantity'] = (float) $i['quantity'];
+            }
+            $ingredients[] = $i;
+        }
 
-        $stmt = $pdo->prepare(
-            'SELECT instruction FROM recipe_steps
-             WHERE recipe_id = ? ORDER BY step_number'
-        );
-        $stmt->execute([$id]);
-        $steps = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        // Ambil langkah memasak berurutan sesuai step_number
+        $steps = [];
+        $qStep = mysqli_query($conn, "SELECT instruction FROM recipe_steps WHERE recipe_id = $id ORDER BY step_number");
+        while ($s = mysqli_fetch_assoc($qStep)) {
+            $steps[] = $s['instruction'];
+        }
 
+        // Kirim data detail resep yang dipakai form Edit
         sendJsonResponse([
             'recipe' => [
                 'id' => (int) $row['id'],
-                'author' => 'Tim FoodHub',
                 'title' => $row['title'],
-                'slug' => $row['slug'],
                 'region' => $row['region'],
                 'story' => $row['story'],
                 'image_path' => $row['image_path'],
@@ -180,8 +62,6 @@ if ($requestMethod === 'GET') {
                 'difficulty' => $row['difficulty'],
                 'servings' => (int) $row['servings'],
                 'is_published' => (bool) $row['is_published'],
-                'created_at' => $row['created_at'],
-                'updated_at' => $row['updated_at'],
                 'categories' => $categories,
                 'ingredients' => $ingredients,
                 'steps' => $steps,
@@ -189,259 +69,274 @@ if ($requestMethod === 'GET') {
         ]);
     }
 
-    $search = readQueryString('q', 100) ?? readQueryString('search', 100);
-    $params = [];
-    $whereClause = '';
-    if ($search !== null) {
-        $whereClause = ' WHERE (v.title LIKE ? OR v.region LIKE ? OR r.story LIKE ?)';
-        $keyword = '%' . $search . '%';
-        $params = [$keyword, $keyword, $keyword];
+    // Jika tidak ada ?id=, tampilkan semua resep (Dijalankan jika belum menekan apapun)
+    $search = trim($_GET['q'] ?? ($_GET['search'] ?? ''));
+    $where = '';
+    // Jika GET search nya tidak kosong, maka dimasukkan ke variabel where untuk filter pencarian nanti
+    if ($search !== '') {
+        // Amankan tanda kutip pada kata kunci agar query SQL tidak error
+        $searchEsc = mysqli_real_escape_string($conn, $search);
+        $where = "WHERE title LIKE '%$searchEsc%' OR region LIKE '%$searchEsc%'";
     }
 
-    $stmt = $pdo->prepare(
-        "SELECT v.id, v.title, v.slug, v.region, r.story, v.image_path, v.cook_time_minutes,
-                v.difficulty, v.servings, v.is_published, v.created_at,
-                v.avg_rating, v.review_count, v.favorite_count
-         FROM v_recipe_cards v
-         JOIN recipes r ON r.id = v.id
-         {$whereClause}
-         ORDER BY v.created_at DESC, v.id DESC"
-    );
-    $stmt->execute($params);
-    $rows = $stmt->fetchAll();
+    // Menjalankan query berdasarkan filter pencarian (menggunakan view v_recipe_cards)
+    $sql = "SELECT id, title, image_path, cook_time_minutes, is_published, categories FROM v_recipe_cards $where ORDER BY created_at DESC";
+    $res = mysqli_query($conn, $sql);
 
-    $categoriesByRecipe = [];
-    if ($rows !== []) {
-        $ids = array_map(static fn (array $row): int => (int) $row['id'], $rows);
-        $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = $pdo->prepare(
-            "SELECT rc.recipe_id, c.name
-             FROM recipe_categories rc JOIN categories c ON c.id = rc.category_id
-             WHERE rc.recipe_id IN ({$placeholders})
-             ORDER BY c.name"
-        );
-        $stmt->execute($ids);
-        foreach ($stmt->fetchAll() as $row) {
-            $categoriesByRecipe[(int) $row['recipe_id']][] = $row['name'];
+    // Kumpulkan semua baris hasil query ke dalam array $recipes
+    $recipes = [];
+    while ($row = mysqli_fetch_assoc($res)) {
+        // Di view v_recipe_cards, kategori berbentuk teks dipisah koma -> pecah jadi array
+        $cats = [];
+        if (!empty($row['categories'])) {
+            $cats = explode(', ', $row['categories']);
         }
-    }
 
-    $recipes = array_map(static function (array $row) use ($categoriesByRecipe): array {
-        $id = (int) $row['id'];
-
-        return [
-            'id' => $id,
+        $recipes[] = [
+            'id' => (int) $row['id'],
             'title' => $row['title'],
-            'slug' => $row['slug'],
-            'region' => $row['region'],
-            'story' => $row['story'],
             'image_path' => $row['image_path'],
             'cook_time_minutes' => (int) $row['cook_time_minutes'],
-            'difficulty' => $row['difficulty'],
-            'servings' => (int) $row['servings'],
             'is_published' => (bool) $row['is_published'],
-            'created_at' => $row['created_at'],
-            'avg_rating' => $row['avg_rating'] === null ? null : (float) $row['avg_rating'],
-            'review_count' => (int) $row['review_count'],
-            'favorite_count' => (int) $row['favorite_count'],
-            'categories' => $categoriesByRecipe[$id] ?? [],
+            'categories' => $cats,
         ];
-    }, $rows);
+    }
 
-    sendJsonResponse([
-        'recipes' => $recipes,
-        'total' => count($recipes),
-    ]);
+    // Kirim daftar resep ke frontend
+    sendJsonResponse(['recipes' => $recipes]);
 }
 
-requireCsrfForMutation();
-
-if ($requestMethod === 'PATCH') {
-    $id = readQueryInt('id', 1, 4294967295);
-    if ($id === null) {
-        sendErrorResponse('Parameter id wajib diisi dengan bilangan bulat positif.', 422);
+// 2. PATCH: Ubah status tayang / sembunyi (tombol Tayang/Tarik di tabel admin)
+elseif ($method === 'PATCH') {
+    $id = (int) ($_GET['id'] ?? 0);
+    if ($id <= 0) {
+        sendErrorResponse('ID resep tidak valid.', 422);
     }
 
+    // Baca data JSON yang dikirim frontend, pastikan is_published bertipe boolean (true/false)
     $input = readJsonBody();
-    session_write_close();
-
-    if (!array_key_exists('is_published', $input) || !is_bool($input['is_published'])) {
-        sendErrorResponse('Parameter is_published harus berupa boolean.', 422);
+    if (!isset($input['is_published']) || !is_bool($input['is_published'])) {
+        sendErrorResponse('is_published harus berupa true atau false.', 422);
     }
 
-    $isPublished = $input['is_published'];
-
-    $stmt = $pdo->prepare('SELECT id FROM recipes WHERE id = ?');
-    $stmt->execute([$id]);
-    if ($stmt->fetch() === false) {
+    // Cek apakah resepnya ada di database
+    $cek = mysqli_query($conn, "SELECT id FROM recipes WHERE id = $id");
+    if (mysqli_num_rows($cek) === 0) {
         sendErrorResponse('Resep tidak ditemukan.', 404);
     }
 
-    $stmt = $pdo->prepare('UPDATE recipes SET is_published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-    $stmt->execute([(int) $isPublished, $id]);
+    // Di database, is_published disimpan sebagai angka 1 (tayang) atau 0 (sembunyi)
+    $isPublished = $input['is_published'];
+    $status = $isPublished ? 1 : 0;
+    mysqli_query($conn, "UPDATE recipes SET is_published = $status WHERE id = $id");
 
+    $pesan = $isPublished ? 'Resep berhasil ditayangkan.' : 'Resep berhasil disembunyikan.';
     sendJsonResponse([
-        'message' => $isPublished ? 'Resep berhasil ditayangkan.' : 'Resep berhasil disembunyikan.',
+        'message' => $pesan,
         'is_published' => $isPublished,
     ]);
 }
 
-if ($requestMethod === 'DELETE') {
-    $id = readQueryInt('id', 1, 4294967295);
-    session_write_close();
-
-    if ($id === null) {
-        sendErrorResponse('Parameter id wajib diisi dengan bilangan bulat positif.', 422);
+// 3. DELETE: Hapus resep (tombol Hapus di tabel admin)
+elseif ($method === 'DELETE') {
+    $id = (int) ($_GET['id'] ?? 0);
+    if ($id <= 0) {
+        sendErrorResponse('ID resep tidak valid.', 422);
     }
 
-    $stmt = $pdo->prepare('SELECT id FROM recipes WHERE id = ?');
-    $stmt->execute([$id]);
-    if ($stmt->fetch() === false) {
+    // Cek apakah resep yang mau dihapus memang ada
+    $cek = mysqli_query($conn, "SELECT id FROM recipes WHERE id = $id");
+    if (mysqli_num_rows($cek) === 0) {
         sendErrorResponse('Resep tidak ditemukan.', 404);
     }
 
-    $stmt = $pdo->prepare('DELETE FROM recipes WHERE id = ?');
-    $stmt->execute([$id]);
-
-    sendJsonResponse([
-        'message' => 'Resep berhasil dihapus.',
-    ]);
+    // Hapus resep (kategori, bahan, langkah, favorit, & ulasan terkait otomatis ikut terhapus oleh database)
+    mysqli_query($conn, "DELETE FROM recipes WHERE id = $id");
+    sendJsonResponse(['message' => 'Resep berhasil dihapus.']);
 }
 
-// POST (Create) or PUT (Update)
-$isUpdate = $requestMethod === 'PUT';
-$updateId = null;
+// 4. POST (Tambah resep baru) atau PUT (Edit resep yang sudah ada)
+elseif ($method === 'POST' || $method === 'PUT') {
+    $isUpdate = ($method === 'PUT');
+    $updateId = 0;
 
-if ($isUpdate) {
-    $updateId = readQueryInt('id', 1, 4294967295);
-    if ($updateId === null) {
-        sendErrorResponse('Parameter id wajib diisi dengan bilangan bulat positif.', 422);
-    }
+    // Jika sedang Edit (PUT), wajib ada ?id= di URL dan resepnya harus ada di database
+    if ($isUpdate) {
+        $updateId = (int) ($_GET['id'] ?? 0);
+        if ($updateId <= 0) {
+            sendErrorResponse('ID resep tidak valid.', 422);
+        }
 
-    $stmt = $pdo->prepare('SELECT id, slug FROM recipes WHERE id = ?');
-    $stmt->execute([$updateId]);
-    $existing = $stmt->fetch();
-    if ($existing === false) {
-        sendErrorResponse('Resep tidak ditemukan.', 404);
-    }
-}
-
-$input = readJsonBody();
-session_write_close();
-
-$title = isset($input['title']) && is_string($input['title']) ? trim($input['title']) : '';
-if ($title === '' || mb_strlen($title, 'UTF-8') < 3 || mb_strlen($title, 'UTF-8') > 150) {
-    sendErrorResponse('Judul resep wajib diisi antara 3 sampai 150 karakter.', 422);
-}
-
-$story = isset($input['story']) && is_string($input['story']) ? trim($input['story']) : '';
-if ($story === '') {
-    sendErrorResponse('Deskripsi/cerita resep wajib diisi.', 422);
-}
-
-$region = isset($input['region']) && is_string($input['region']) ? trim($input['region']) : 'Nusantara';
-if (mb_strlen($region, 'UTF-8') > 60) {
-    sendErrorResponse('Asal daerah maksimal 60 karakter.', 422);
-}
-
-$cookTime = isset($input['cook_time_minutes']) && is_numeric($input['cook_time_minutes']) ? (int) $input['cook_time_minutes'] : 30;
-if ($cookTime < 1 || $cookTime > 65535) {
-    sendErrorResponse('Waktu memasak harus antara 1 sampai 65535 menit.', 422);
-}
-
-$difficulty = isset($input['difficulty']) && is_string($input['difficulty']) ? strtolower(trim($input['difficulty'])) : 'sedang';
-if (!in_array($difficulty, ['mudah', 'sedang', 'sulit'], true)) {
-    sendErrorResponse('Tingkat kesulitan harus mudah, sedang, atau sulit.', 422);
-}
-
-$servings = isset($input['servings']) && is_numeric($input['servings']) ? (int) $input['servings'] : 2;
-if ($servings < 1 || $servings > 255) {
-    sendErrorResponse('Porsi harus antara 1 sampai 255.', 422);
-}
-
-$imagePath = isset($input['image_path']) && is_string($input['image_path']) ? trim($input['image_path']) : null;
-if ($imagePath === '') {
-    $imagePath = null;
-}
-if ($imagePath !== null && str_starts_with($imagePath, 'data:image/')) {
-    if (preg_match('/^data:image\/(jpeg|png|webp);base64,(.+)$/', $imagePath, $matches)) {
-        $ext = '.' . ($matches[1] === 'jpeg' ? 'jpg' : $matches[1]);
-        $imageData = base64_decode($matches[2], true);
-        if ($imageData !== false && strlen($imageData) <= 5 * 1024 * 1024) {
-            $uploadDir = realpath(__DIR__ . '/../../../frontend/img');
-            if ($uploadDir === false) {
-                $uploadDir = __DIR__ . '/../../../frontend/img';
-            }
-            $targetSubDir = $uploadDir . DIRECTORY_SEPARATOR . 'uploads';
-            if (!is_dir($targetSubDir)) {
-                mkdir($targetSubDir, 0755, true);
-            }
-            $safeName = 'resep_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . $ext;
-            if (file_put_contents($targetSubDir . DIRECTORY_SEPARATOR . $safeName, $imageData) !== false) {
-                $imagePath = 'img/uploads/' . $safeName;
-            }
+        $cek = mysqli_query($conn, "SELECT id FROM recipes WHERE id = $updateId");
+        if (mysqli_num_rows($cek) === 0) {
+            sendErrorResponse('Resep tidak ditemukan.', 404);
         }
     }
-}
-if ($imagePath !== null && mb_strlen($imagePath, 'UTF-8') > 255) {
-    sendErrorResponse('Path gambar maksimal 255 karakter.', 422);
-}
 
-$isPublished = isset($input['is_published']) ? (bool) $input['is_published'] : true;
-$categories = isset($input['categories']) && is_array($input['categories']) ? $input['categories'] : [];
-$ingredients = isset($input['ingredients']) && is_array($input['ingredients']) ? $input['ingredients'] : [];
-$steps = isset($input['steps']) && is_array($input['steps']) ? $input['steps'] : [];
+    // Baca data JSON dari form tambah/edit resep
+    $input = readJsonBody();
 
-try {
-    $pdo->beginTransaction();
+    // --- Validasi semua input dari form ---
+    $title = trim($input['title'] ?? '');
+    if (strlen($title) < 3 || strlen($title) > 150) {
+        sendErrorResponse('Judul resep wajib diisi (3-150 karakter).', 422);
+    }
 
+    $story = trim($input['story'] ?? '');
+    if ($story === '') {
+        sendErrorResponse('Deskripsi/cerita resep wajib diisi.', 422);
+    }
+
+    // Jika asal daerah dikosongkan, isi default 'Nusantara'
+    $region = trim($input['region'] ?? '');
+    if ($region === '') {
+        $region = 'Nusantara';
+    }
+    if (strlen($region) > 60) {
+        sendErrorResponse('Asal daerah maksimal 60 karakter.', 422);
+    }
+
+    $cookTime = (int) ($input['cook_time_minutes'] ?? 30);
+    if ($cookTime < 1 || $cookTime > 65535) {
+        sendErrorResponse('Waktu memasak harus antara 1 sampai 65535 menit.', 422);
+    }
+
+    $difficulty = strtolower(trim($input['difficulty'] ?? 'sedang'));
+    if ($difficulty !== 'mudah' && $difficulty !== 'sedang' && $difficulty !== 'sulit') {
+        sendErrorResponse('Tingkat kesulitan harus mudah, sedang, atau sulit.', 422);
+    }
+
+    $servings = (int) ($input['servings'] ?? 2);
+    if ($servings < 1 || $servings > 255) {
+        sendErrorResponse('Porsi harus antara 1 sampai 255.', 422);
+    }
+
+    $imagePath = trim($input['image_path'] ?? '');
+    if (strlen($imagePath) > 255) {
+        sendErrorResponse('Path gambar maksimal 255 karakter.', 422);
+    }
+
+    $isPublished = true;
+    if (isset($input['is_published'])) {
+        $isPublished = (bool) $input['is_published'];
+    }
+    $pubInt = $isPublished ? 1 : 0;
+
+    // Buat slug sederhana dari judul (contoh: "Soto Ayam" -> "soto-ayam")
+    $slug = strtolower(str_replace(' ', '-', $title));
+    $slugEsc = mysqli_real_escape_string($conn, $slug);
+    // Jika slug sudah dipakai resep lain, tambahkan timestamp di belakangnya agar unik
+    $cekSlug = mysqli_query($conn, "SELECT id FROM recipes WHERE slug = '$slugEsc' AND id != $updateId");
+    if (mysqli_num_rows($cekSlug) > 0) {
+        $slug = $slug . '-' . time();
+        $slugEsc = mysqli_real_escape_string($conn, $slug);
+    }
+
+    // Siapkan nilai yang aman untuk dimasukkan ke query SQL
+    $titleEsc = mysqli_real_escape_string($conn, $title);
+    $regionEsc = mysqli_real_escape_string($conn, $region);
+    $storyEsc = mysqli_real_escape_string($conn, $story);
+    $imageSql = ($imagePath !== '') ? "'" . mysqli_real_escape_string($conn, $imagePath) . "'" : 'NULL';
+
+    // Simpan data utama ke tabel recipes (UPDATE jika edit, INSERT jika tambah baru)
     if ($isUpdate) {
-        $slug = generateRecipeSlug($pdo, $title, $updateId);
-        $stmt = $pdo->prepare(
-            'UPDATE recipes
-             SET title = ?, slug = ?, region = ?, story = ?, image_path = ?,
-                 cook_time_minutes = ?, difficulty = ?, servings = ?,
-                 is_published = ?, updated_at = CURRENT_TIMESTAMP
-             WHERE id = ?'
-        );
-        $stmt->execute([
-            $title, $slug, $region, $story, $imagePath,
-            $cookTime, $difficulty, $servings, (int) $isPublished, $updateId,
-        ]);
+        $sql = "UPDATE recipes SET
+                title = '$titleEsc', slug = '$slugEsc', region = '$regionEsc', story = '$storyEsc',
+                image_path = $imageSql, cook_time_minutes = $cookTime, difficulty = '$difficulty',
+                servings = $servings, is_published = $pubInt
+                WHERE id = $updateId";
+        mysqli_query($conn, $sql);
         $recipeId = $updateId;
     } else {
-        $slug = generateRecipeSlug($pdo, $title);
-        $stmt = $pdo->prepare(
-            'INSERT INTO recipes (title, slug, region, story, image_path,
-                                  cook_time_minutes, difficulty, servings, is_published)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        $sql = "INSERT INTO recipes (title, slug, region, story, image_path, cook_time_minutes, difficulty, servings, is_published)
+                VALUES ('$titleEsc', '$slugEsc', '$regionEsc', '$storyEsc', $imageSql, $cookTime, '$difficulty', $servings, $pubInt)";
+        mysqli_query($conn, $sql);
+        // Ambil ID resep yang baru saja dibuat oleh MySQL
+        $recipeId = (int) mysqli_insert_id($conn);
+    }
+
+    // Simpan kategori: hapus kategori lama resep ini, lalu masukkan yang baru
+    mysqli_query($conn, "DELETE FROM recipe_categories WHERE recipe_id = $recipeId");
+    $categories = $input['categories'] ?? [];
+    foreach ($categories as $cat) {
+        $catName = mysqli_real_escape_string($conn, trim($cat));
+        if ($catName === '') {
+            continue;
+        }
+        $qCat = mysqli_query($conn, "SELECT id FROM categories WHERE name = '$catName' OR slug = '$catName' LIMIT 1");
+        if ($rowCat = mysqli_fetch_assoc($qCat)) {
+            $catId = (int) $rowCat['id'];
+            mysqli_query($conn, "INSERT IGNORE INTO recipe_categories (recipe_id, category_id) VALUES ($recipeId, $catId)");
+        }
+    }
+
+    // Simpan bahan-bahan: hapus bahan lama, lalu masukkan satu per satu sesuai urutan ($no)
+    mysqli_query($conn, "DELETE FROM recipe_ingredients WHERE recipe_id = $recipeId");
+    $ingredients = $input['ingredients'] ?? [];
+    $no = 1;
+    foreach ($ingredients as $ing) {
+        $ingName = trim($ing['name'] ?? '');
+        if ($ingName === '') {
+            continue;
+        }
+        $ingNameEsc = mysqli_real_escape_string($conn, $ingName);
+
+        // Jika takaran berupa angka, simpan angkanya; jika kosong, simpan NULL (secukupnya)
+        $qtySql = 'NULL';
+        if (isset($ing['quantity']) && is_numeric($ing['quantity'])) {
+            $qtySql = (float) $ing['quantity'];
+        }
+
+        // Jika satuan ada isinya, simpan teksnya; jika kosong, simpan NULL
+        $unitSql = 'NULL';
+        $unit = trim($ing['unit'] ?? '');
+        if ($unit !== '') {
+            $unitSql = "'" . mysqli_real_escape_string($conn, $unit) . "'";
+        }
+
+        mysqli_query(
+            $conn,
+            "INSERT INTO recipe_ingredients (recipe_id, name, quantity, unit, sort_order)
+             VALUES ($recipeId, '$ingNameEsc', $qtySql, $unitSql, $no)"
         );
-        $stmt->execute([
-            $title, $slug, $region, $story, $imagePath,
-            $cookTime, $difficulty, $servings, (int) $isPublished,
-        ]);
-        $recipeId = (int) $pdo->lastInsertId();
+        $no++;
     }
 
-    syncRecipeCategories($pdo, $recipeId, $categories);
-    syncRecipeIngredients($pdo, $recipeId, $ingredients);
-    syncRecipeSteps($pdo, $recipeId, $steps);
-
-    $pdo->commit();
-} catch (Throwable $e) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
+    // Simpan langkah memasak: hapus langkah lama, lalu masukkan satu per satu sesuai nomor urut ($stepNo)
+    mysqli_query($conn, "DELETE FROM recipe_steps WHERE recipe_id = $recipeId");
+    $steps = $input['steps'] ?? [];
+    $stepNo = 1;
+    foreach ($steps as $step) {
+        $teks = trim($step);
+        if ($teks === '') {
+            continue;
+        }
+        $teksEsc = mysqli_real_escape_string($conn, $teks);
+        mysqli_query(
+            $conn,
+            "INSERT INTO recipe_steps (recipe_id, step_number, instruction)
+             VALUES ($recipeId, $stepNo, '$teksEsc')"
+        );
+        $stepNo++;
     }
-    throw $e;
+
+    // Kirim respons sukses (201 untuk tambah baru, 200 untuk edit)
+    $pesan = $isUpdate ? 'Resep berhasil diperbarui.' : 'Resep berhasil ditambahkan.';
+    $status = $isUpdate ? 200 : 201;
+
+    sendJsonResponse([
+        'message' => $pesan,
+        'recipe' => [
+            'id' => $recipeId,
+            'title' => $title,
+            'slug' => $slug,
+            'region' => $region,
+            'is_published' => $isPublished,
+        ],
+    ], $status);
 }
 
-sendJsonResponse([
-    'message' => $isUpdate ? 'Resep berhasil diperbarui.' : 'Resep berhasil ditambahkan.',
-    'recipe' => [
-        'id' => $recipeId,
-        'title' => $title,
-        'slug' => $slug,
-        'region' => $region,
-        'is_published' => $isPublished,
-    ],
-], $isUpdate ? 200 : 201);
+// 5. Jika method selain GET, POST, PUT, PATCH, DELETE -> tolak dengan status 405
+else {
+    sendErrorResponse('Metode HTTP tidak diizinkan.', 405);
+}

@@ -1,45 +1,31 @@
 <?php
-declare(strict_types=1);
 
+// Memuat helper & koneksi database
 require_once __DIR__ . '/../../includes/bootstrap.php';
 
-$user = requireAdmin();
+// Wajib login sebagai admin dan hanya menerima metode GET
+requireAdmin();
+requireRequestMethod('GET');
 
-$requestMethod = $_SERVER['REQUEST_METHOD'] ?? '';
-if ($requestMethod !== 'GET') {
-    header('Allow: GET');
-    sendErrorResponse('Metode HTTP tidak diizinkan.', 405);
+$conn = getDatabaseConnection();
+
+// Hitung masing-masing angka statistik untuk dasbor admin
+$resTotal = mysqli_query($conn, 'SELECT COUNT(*) AS total FROM recipes');
+$resPub   = mysqli_query($conn, 'SELECT COUNT(*) AS total FROM recipes WHERE is_published = 1');
+$resHid   = mysqli_query($conn, 'SELECT COUNT(*) AS total FROM recipes WHERE is_published = 0');
+$resUsers = mysqli_query($conn, 'SELECT COUNT(*) AS total FROM users');
+
+if (!$resTotal || !$resPub || !$resHid || !$resUsers) {
+    sendErrorResponse('Gagal mengambil statistik dasbor.', 500);
 }
 
-try {
-    $pdo = getDatabaseConnection();
+// Ambil angka hasil hitungan (COUNT) dan ubah ke integer
+$stats = [
+    'total_recipes'     => (int) mysqli_fetch_assoc($resTotal)['total'],
+    'published_recipes' => (int) mysqli_fetch_assoc($resPub)['total'],
+    'hidden_recipes'    => (int) mysqli_fetch_assoc($resHid)['total'],
+    'total_users'       => (int) mysqli_fetch_assoc($resUsers)['total'],
+];
 
-    // Gather statistics
-    $stats = [];
-    // total recipes
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM recipes');
-    $stmt->execute();
-    $stats['total_recipes'] = (int)$stmt->fetchColumn();
-    // published recipes
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM recipes WHERE is_published = 1');
-    $stmt->execute();
-    $stats['published_recipes'] = (int)$stmt->fetchColumn();
-    // hidden recipes
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM recipes WHERE is_published = 0');
-    $stmt->execute();
-    $stats['hidden_recipes'] = (int)$stmt->fetchColumn();
-    // total users
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM users');
-    $stmt->execute();
-    $stats['total_users'] = (int)$stmt->fetchColumn();
-
-    sendJsonResponse(['stats' => $stats]);
-} catch (Throwable $e) {
-    sendJsonResponse(['stats' => [
-        'total_recipes' => 14,
-        'published_recipes' => 14,
-        'hidden_recipes' => 0,
-        'total_users' => 3
-    ]]);
-}
-?>
+// Kirim data statistik ke frontend
+sendJsonResponse(['stats' => $stats]);

@@ -1,22 +1,16 @@
 <?php
 
-declare(strict_types=1);
-
-function sendJsonResponse(array $data, int $statusCode = 200): void
+// Mengirim data array PHP sebagai teks JSON ke frontend, lalu menghentikan skrip
+function sendJsonResponse($data, $statusCode = 200)
 {
-    $json = json_encode(
-        $data,
-        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
-    );
-
-    http_response_code($statusCode);
-    header('Content-Type: application/json; charset=utf-8');
-
-    echo $json;
+    http_response_code($statusCode); // Atur kode status HTTP (200 = OK, 201 = Created, dll.)
+    header('Content-Type: application/json; charset=utf-8'); // Beri tahu browser isinya JSON
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 
-function sendErrorResponse(string $message, int $statusCode): void
+// Jalan pintas untuk mengirim pesan error dengan format seragam {"error": "..."}
+function sendErrorResponse($message, $statusCode = 400)
 {
     sendJsonResponse(['error' => $message], $statusCode);
 }

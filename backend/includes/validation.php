@@ -1,32 +1,28 @@
 <?php
 
-declare(strict_types=1);
-
-function requireRequestMethod(string $allowedMethod): void
+// Memastikan request menggunakan metode HTTP yang benar (misalnya wajib GET atau wajib POST)
+function requireRequestMethod($allowedMethod)
 {
-    $requestMethod = $_SERVER['REQUEST_METHOD'] ?? '';
-
-    if ($requestMethod !== $allowedMethod) {
+    $method = $_SERVER['REQUEST_METHOD'] ?? '';
+    if ($method !== $allowedMethod) {
         header('Allow: ' . $allowedMethod);
         sendErrorResponse('Metode HTTP tidak diizinkan.', 405);
     }
 }
 
-// Parameter query kosong dianggap tidak dikirim; nilai bukan teks atau bukan UTF-8 ditolak.
-function readQueryString(string $name, int $maxLength): ?string
+// Membaca parameter teks dari URL (contoh: ?q=soto) dan mengecek panjang maksimalnya
+function readQueryString($name, $maxLength)
 {
-    if (!array_key_exists($name, $_GET)) {
+    if (!isset($_GET[$name])) {
         return null;
     }
 
     $value = $_GET[$name];
-
-    if (!is_string($value) || !mb_check_encoding($value, 'UTF-8') || str_contains($value, "\0")) {
-        sendErrorResponse("Parameter {$name} harus berupa teks yang valid.", 422);
+    if (!is_string($value)) {
+        sendErrorResponse("Parameter {$name} harus berupa teks.", 422);
     }
 
     $value = trim($value);
-
     if ($value === '') {
         return null;
     }
@@ -38,48 +34,33 @@ function readQueryString(string $name, int $maxLength): ?string
     return $value;
 }
 
-function readQueryInt(string $name, int $min, int $max): ?int
+// Membaca parameter angka bulat dari URL (contoh: ?id=1) dan mengecek rentang min–max
+function readQueryInt($name, $min, $max)
 {
     $value = readQueryString($name, 10);
-
     if ($value === null) {
         return null;
     }
 
-    if (preg_match('/\A\d+\z/', $value) !== 1 || (int) $value < $min || (int) $value > $max) {
+    // ctype_digit memastikan isinya hanya angka 0-9 (tanpa huruf atau tanda minus)
+    if (!ctype_digit($value) || (int) $value < $min || (int) $value > $max) {
         sendErrorResponse("Parameter {$name} harus bilangan bulat {$min}–{$max}.", 422);
     }
 
     return (int) $value;
 }
 
-function requireJsonContentType(): void
+// Membaca isi kiriman JSON dari frontend (php://input) dan mengubahnya menjadi array PHP
+function readJsonBody()
 {
-    $contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
-
-    if ($contentType !== 'application/json') {
-        sendErrorResponse('Content-Type harus application/json.', 415);
-    }
-}
-
-function readJsonBody(): array
-{
-    requireJsonContentType();
-    $body = file_get_contents('php://input');
-
-    if ($body === false || trim($body) === '') {
+    $raw = file_get_contents('php://input');
+    if (!$raw || trim($raw) === '') {
         sendErrorResponse('Body JSON wajib diisi.', 400);
     }
 
-    try {
-        $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
-    } catch (JsonException $exception) {
+    $data = json_decode($raw, true);
+    if (!is_array($data)) {
         sendErrorResponse('Body JSON tidak valid.', 400);
-    }
-
-    // Decode associative menyamakan {} dan []; periksa bentuk objek dari body asli.
-    if (!is_array($data) || substr(ltrim($body), 0, 1) !== '{') {
-        sendErrorResponse('Body JSON harus berupa objek.', 400);
     }
 
     return $data;

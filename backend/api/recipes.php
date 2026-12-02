@@ -1,242 +1,178 @@
 <?php
 
-declare(strict_types=1);
-
+// Memuat helper & koneksi database
 require_once __DIR__ . '/../includes/bootstrap.php';
 
+// Endpoint publik ini hanya menerima metode GET
 requireRequestMethod('GET');
 
-if (array_key_exists('id', $_GET)) {
+$conn = getDatabaseConnection();
+
+// 1. Jika ada parameter ?id=..., tampilkan detail 1 resep (halaman detail-resep.html)
+if (isset($_GET['id'])) {
     $id = readQueryInt('id', 1, 4294967295);
     if ($id === null) {
         sendErrorResponse('Parameter id wajib diisi.', 422);
     }
 
-    $pdo = getDatabaseConnection();
-    $stmt = $pdo->prepare(
-        'SELECT v.id, v.title, v.slug, v.region, r.story, v.image_path,
-                v.cook_time_minutes, v.difficulty, v.servings, v.is_published,
-                v.created_at, v.avg_rating, v.review_count, v.favorite_count
-         FROM v_recipe_cards v
-         JOIN recipes r ON r.id = v.id
-         WHERE v.id = ? AND v.is_published = 1'
-    );
-    $stmt->execute([$id]);
-    $row = $stmt->fetch();
-    if ($row === false) {
+    // Ambil resep yang berstatus tayang (is_published = 1)
+    $sql = "SELECT v.*, r.story
+            FROM v_recipe_cards v
+            JOIN recipes r ON r.id = v.id
+            WHERE v.id = $id AND v.is_published = 1
+            LIMIT 1";
+    $result = mysqli_query($conn, $sql);
+    $row = $result ? mysqli_fetch_assoc($result) : null;
+
+    if (!$row) {
         sendErrorResponse('Resep tidak ditemukan.', 404);
     }
 
-    $stmt = $pdo->prepare(
-        'SELECT c.name FROM recipe_categories rc JOIN categories c ON c.id = rc.category_id
-         WHERE rc.recipe_id = ? ORDER BY c.name'
-    );
-    $stmt->execute([$id]);
-    $categories = $stmt->fetchAll(PDO::FETCH_COLUMN);
-
-    $stmt = $pdo->prepare(
-        'SELECT name, quantity, unit FROM recipe_ingredients
-         WHERE recipe_id = ? ORDER BY sort_order, id'
-    );
-    $stmt->execute([$id]);
-    $ingredients = array_map(static fn (array $ingredient): array => [
-        'name' => $ingredient['name'],
-        'quantity' => $ingredient['quantity'] === null ? null : (float) $ingredient['quantity'],
-        'unit' => $ingredient['unit'],
-    ], $stmt->fetchAll());
-
-    $stmt = $pdo->prepare(
-        'SELECT instruction FROM recipe_steps WHERE recipe_id = ? ORDER BY step_number'
-    );
-    $stmt->execute([$id]);
-    $steps = $stmt->fetchAll(PDO::FETCH_COLUMN);
-
-    $stmt = $pdo->prepare(
-        'SELECT u.name AS user_name, rv.rating, rv.comment, rv.created_at
-         FROM reviews rv JOIN users u ON u.id = rv.user_id
-         WHERE rv.recipe_id = ? ORDER BY rv.created_at DESC, rv.id DESC'
-    );
-    $stmt->execute([$id]);
-    $reviews = array_map(static fn (array $review): array => [
-        'user_name' => $review['user_name'],
-        'rating' => (int) $review['rating'],
-        'comment' => $review['comment'],
-        'created_at' => $review['created_at'],
-    ], $stmt->fetchAll());
-
-    $user = null;
-    // Pengunjung tanpa cookie tidak perlu membuat sesi untuk membaca resep publik.
-    if (isset($_COOKIE['foodhub_session']) || isset($_COOKIE['foodhub_remember'])) {
-        $user = getAuthenticatedUser();
-        if ($user === null) {
-            discardAnonymousSession();
-        } else {
-            publishCsrfToken();
-        }
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
+    // Ambil daftar bahan resep berurutan sesuai sort_order
+    $ingredients = [];
+    $resIng = mysqli_query($conn, "SELECT name, quantity, unit FROM recipe_ingredients WHERE recipe_id = $id ORDER BY sort_order, id");
+    if ($resIng) {
+        while ($ing = mysqli_fetch_assoc($resIng)) {
+            $ingredients[] = [
+                'name' => $ing['name'],
+                'quantity' => $ing['quantity'] === null ? null : (float) $ing['quantity'],
+                'unit' => $ing['unit'],
+            ];
         }
     }
 
+    // Ambil langkah-langkah memasak berurutan sesuai step_number
+    $steps = [];
+    $resSteps = mysqli_query($conn, "SELECT instruction FROM recipe_steps WHERE recipe_id = $id ORDER BY step_number");
+    if ($resSteps) {
+        while ($step = mysqli_fetch_assoc($resSteps)) {
+            $steps[] = $step['instruction'];
+        }
+    }
+
+    // Cek apakah resep ini sudah disimpan ke favorit oleh user yang sedang login
     $isFavorite = false;
+    $user = getAuthenticatedUser();
     if ($user !== null) {
-        $stmt = $pdo->prepare('SELECT 1 FROM favorites WHERE user_id = ? AND recipe_id = ?');
-        $stmt->execute([$user['id'], $id]);
-        $isFavorite = $stmt->fetchColumn() !== false;
+        $uid = (int) $user['id'];
+        $resFav = mysqli_query($conn, "SELECT 1 FROM favorites WHERE user_id = $uid AND recipe_id = $id LIMIT 1");
+        if ($resFav && mysqli_num_rows($resFav) > 0) {
+            $isFavorite = true;
+        }
     }
 
-    sendJsonResponse(['recipe' => [
-        'id' => (int) $row['id'],
-        'title' => $row['title'],
-        'slug' => $row['slug'],
-        'region' => $row['region'],
-        'story' => $row['story'],
-        'image_path' => $row['image_path'],
-        'cook_time_minutes' => (int) $row['cook_time_minutes'],
-        'difficulty' => $row['difficulty'],
-        'servings' => (int) $row['servings'],
-        'is_published' => (bool) $row['is_published'],
-        'created_at' => $row['created_at'],
-        'avg_rating' => $row['avg_rating'] === null ? null : (float) $row['avg_rating'],
-        'review_count' => (int) $row['review_count'],
-        'favorite_count' => (int) $row['favorite_count'],
-        'categories' => $categories,
-        'author' => 'Tim FoodHub',
-        'ingredients' => $ingredients,
-        'steps' => $steps,
-        'reviews' => $reviews,
-        'is_favorite' => $isFavorite,
-    ]]);
+    // Pecah teks kategori dari view menjadi array
+    $categories = !empty($row['categories']) ? explode(', ', $row['categories']) : [];
+
+    // Kirim data detail resep yang dipakai halaman detail-resep.html
+    sendJsonResponse([
+        'recipe' => [
+            'id' => (int) $row['id'],
+            'title' => $row['title'],
+            'story' => $row['story'],
+            'image_path' => $row['image_path'],
+            'cook_time_minutes' => (int) $row['cook_time_minutes'],
+            'servings' => (int) $row['servings'],
+            'avg_rating' => $row['avg_rating'] === null ? null : (float) $row['avg_rating'],
+            'categories' => $categories,
+            'author' => 'Tim FoodHub',
+            'ingredients' => $ingredients,
+            'steps' => $steps,
+            'is_favorite' => $isFavorite,
+        ],
+    ]);
 }
 
-const RECIPE_SORTS = [
-    'popular' => 'v.favorite_count DESC, v.avg_rating DESC, v.review_count DESC, v.title ASC, v.id ASC',
-    'rating' => 'v.avg_rating DESC, v.review_count DESC, v.title ASC, v.id ASC',
-    'newest' => 'v.created_at DESC, v.id DESC',
-    'title' => 'v.title ASC, v.id ASC',
-    'time' => 'v.cook_time_minutes ASC, v.title ASC, v.id ASC',
-];
-
+// 2. Jika tidak ada ?id=..., tampilkan daftar resep + filter (halaman beranda & daftar-resep.html)
+// Hanya tampilkan resep yang sudah tayang
 $conditions = ['v.is_published = 1'];
-$params = [];
 
+// Filter kata kunci pencarian (?q=...) di judul atau nama bahan
 $search = readQueryString('q', 100);
 if ($search !== null) {
-    // Escape karakter wildcard agar "%" dan "_" dicari sebagai teks biasa.
-    $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search) . '%';
-    $conditions[] = "(v.title LIKE ? ESCAPE '!' OR EXISTS (
-        SELECT 1 FROM recipe_ingredients ri WHERE ri.recipe_id = v.id AND ri.name LIKE ? ESCAPE '!'
+    $searchEsc = mysqli_real_escape_string($conn, $search);
+    $conditions[] = "(v.title LIKE '%$searchEsc%' OR EXISTS (
+        SELECT 1 FROM recipe_ingredients ri WHERE ri.recipe_id = v.id AND ri.name LIKE '%$searchEsc%'
     ))";
-    array_push($params, $like, $like);
 }
 
+// Filter berdasarkan kategori (?category=...)
 $category = readQueryString('category', 50);
 if ($category !== null) {
-    $conditions[] = 'EXISTS (
-        SELECT 1 FROM recipe_categories rc JOIN categories c ON c.id = rc.category_id
-        WHERE rc.recipe_id = v.id AND (c.name = ? OR c.slug = ?)
-    )';
-    array_push($params, $category, $category);
+    $catEsc = mysqli_real_escape_string($conn, $category);
+    $conditions[] = "EXISTS (
+        SELECT 1 FROM recipe_categories rc
+        JOIN categories c ON c.id = rc.category_id
+        WHERE rc.recipe_id = v.id AND (c.name = '$catEsc' OR c.slug = '$catEsc')
+    )";
 }
 
+// Filter waktu memasak minimal dan maksimal (?min_time=... & ?max_time=...)
 $minTime = readQueryInt('min_time', 1, 65535);
 $maxTime = readQueryInt('max_time', 1, 65535);
 if ($minTime !== null && $maxTime !== null && $minTime > $maxTime) {
     sendErrorResponse('Parameter min_time tidak boleh lebih besar dari max_time.', 422);
 }
 if ($minTime !== null) {
-    $conditions[] = 'v.cook_time_minutes >= ?';
-    $params[] = $minTime;
+    $conditions[] = "v.cook_time_minutes >= $minTime";
 }
 if ($maxTime !== null) {
-    $conditions[] = 'v.cook_time_minutes <= ?';
-    $params[] = $maxTime;
+    $conditions[] = "v.cook_time_minutes <= $maxTime";
 }
 
+// Filter tingkat kesulitan (?difficulty=mudah/sedang/sulit)
 $difficulty = readQueryString('difficulty', 10);
 if ($difficulty !== null) {
     $difficulty = strtolower($difficulty);
     if (!in_array($difficulty, ['mudah', 'sedang', 'sulit'], true)) {
         sendErrorResponse('Parameter difficulty harus mudah, sedang, atau sulit.', 422);
     }
-    $conditions[] = 'v.difficulty = ?';
-    $params[] = $difficulty;
+    $conditions[] = "v.difficulty = '$difficulty'";
 }
 
+// Daftar pilihan pengurutan (?sort=...)
+$sortOptions = [
+    'popular' => 'v.favorite_count DESC, v.avg_rating DESC, v.review_count DESC, v.title ASC, v.id ASC',
+    'rating'  => 'v.avg_rating DESC, v.review_count DESC, v.title ASC, v.id ASC',
+    'newest'  => 'v.created_at DESC, v.id DESC',
+    'title'   => 'v.title ASC, v.id ASC',
+    'time'    => 'v.cook_time_minutes ASC, v.title ASC, v.id ASC',
+];
+
 $sort = readQueryString('sort', 20) ?? 'popular';
-if (!array_key_exists($sort, RECIPE_SORTS)) {
+if (!isset($sortOptions[$sort])) {
     sendErrorResponse('Parameter sort harus popular, rating, newest, title, atau time.', 422);
 }
 
+// Batas jumlah hasil (?limit=...) dan posisi awal (?offset=...)
 $limit = readQueryInt('limit', 1, 100) ?? 100;
 $offset = readQueryInt('offset', 0, 100000) ?? 0;
+
+// Gabungkan semua syarat filter dengan AND
 $where = implode(' AND ', $conditions);
 
-$pdo = getDatabaseConnection();
+// Ambil daftar resep (hanya field yang dipakai kartu resep frontend)
+$orderBy = $sortOptions[$sort];
+$sql = "SELECT v.id, v.title, v.image_path, v.cook_time_minutes, v.difficulty
+        FROM v_recipe_cards v
+        WHERE $where
+        ORDER BY $orderBy
+        LIMIT $limit OFFSET $offset";
+$result = mysqli_query($conn, $sql);
 
-// Kondisi hanya memakai kolom yang ada di tabel recipes, sehingga total tidak perlu menghitung view.
-$stmt = $pdo->prepare("SELECT COUNT(*) FROM recipes v WHERE {$where}");
-$stmt->execute($params);
-$total = (int) $stmt->fetchColumn();
-
-$stmt = $pdo->prepare(
-    "SELECT v.id, v.title, v.slug, v.region, r.story, v.image_path, v.cook_time_minutes,
-            v.difficulty, v.servings, v.is_published, v.created_at,
-            v.avg_rating, v.review_count, v.favorite_count
-     FROM v_recipe_cards v JOIN recipes r ON r.id = v.id
-     WHERE {$where}
-     ORDER BY " . RECIPE_SORTS[$sort] . '
-     LIMIT ? OFFSET ?'
-);
-foreach ($params as $index => $value) {
-    $stmt->bindValue($index + 1, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
-}
-$stmt->bindValue(count($params) + 1, $limit, PDO::PARAM_INT);
-$stmt->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
-$stmt->execute();
-$rows = $stmt->fetchAll();
-
-$categoriesByRecipe = [];
-if ($rows !== []) {
-    $ids = array_map(static fn (array $row): int => (int) $row['id'], $rows);
-    $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    $stmt = $pdo->prepare(
-        "SELECT rc.recipe_id, c.name
-         FROM recipe_categories rc JOIN categories c ON c.id = rc.category_id
-         WHERE rc.recipe_id IN ({$placeholders})
-         ORDER BY c.name"
-    );
-    $stmt->execute($ids);
-    foreach ($stmt->fetchAll() as $row) {
-        $categoriesByRecipe[(int) $row['recipe_id']][] = $row['name'];
-    }
+if (!$result) {
+    sendErrorResponse('Gagal mengambil daftar resep.', 500);
 }
 
-$recipes = array_map(static function (array $row) use ($categoriesByRecipe): array {
-    $id = (int) $row['id'];
-
-    return [
-        'id' => $id,
+$recipes = [];
+while ($row = mysqli_fetch_assoc($result)) {
+    $recipes[] = [
+        'id' => (int) $row['id'],
         'title' => $row['title'],
-        'slug' => $row['slug'],
-        'region' => $row['region'],
-        'story' => $row['story'],
         'image_path' => $row['image_path'],
         'cook_time_minutes' => (int) $row['cook_time_minutes'],
         'difficulty' => $row['difficulty'],
-        'servings' => (int) $row['servings'],
-        'is_published' => (bool) $row['is_published'],
-        'created_at' => $row['created_at'],
-        'avg_rating' => $row['avg_rating'] === null ? null : (float) $row['avg_rating'],
-        'review_count' => (int) $row['review_count'],
-        'favorite_count' => (int) $row['favorite_count'],
-        'categories' => $categoriesByRecipe[$id] ?? [],
     ];
-}, $rows);
+}
 
-sendJsonResponse([
-    'recipes' => $recipes,
-    'total' => $total,
-    'limit' => $limit,
-    'offset' => $offset,
-]);
+sendJsonResponse(['recipes' => $recipes]);

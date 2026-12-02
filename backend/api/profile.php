@@ -1,85 +1,82 @@
 <?php
 
-declare(strict_types=1);
-
+// Memuat helper & koneksi database
 require_once __DIR__ . '/../includes/bootstrap.php';
 
-$requestMethod = $_SERVER['REQUEST_METHOD'] ?? '';
-
-if (!in_array($requestMethod, ['GET', 'POST', 'PUT', 'PATCH'], true)) {
+// Izinkan hanya GET, POST, PUT, dan PATCH
+$method = $_SERVER['REQUEST_METHOD'] ?? '';
+if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH'], true)) {
     header('Allow: GET, POST, PUT, PATCH');
     sendErrorResponse('Metode HTTP tidak diizinkan.', 405);
 }
 
+// Wajib sudah login; ambil ID user dari session
 $user = requireLogin();
-$pdo = getDatabaseConnection();
+$conn = getDatabaseConnection();
+$userId = (int) $user['id'];
 
-if ($requestMethod === 'GET') {
-    session_write_close();
-
-    $stmt = $pdo->prepare(
-        'SELECT id, name, email, role, avatar_path, bio, created_at, updated_at
-         FROM users
-         WHERE id = ?'
+// 1. GET: Ambil data profil user yang sedang login
+if ($method === 'GET') {
+    $result = mysqli_query(
+        $conn,
+        "SELECT id, name, email, role FROM users WHERE id = $userId LIMIT 1"
     );
-    $stmt->execute([$user['id']]);
-    $profile = $stmt->fetch();
+    $profile = $result ? mysqli_fetch_assoc($result) : null;
 
-    if ($profile === false) {
+    if (!$profile) {
         sendErrorResponse('Pengguna tidak ditemukan.', 404);
     }
 
     $profile['id'] = (int) $profile['id'];
-
     sendJsonResponse(['user' => $profile]);
 }
 
-requireCsrfForMutation();
+// 2. POST / PUT / PATCH: Perbarui nama (dan bio opsional) user
 $input = readJsonBody();
-session_write_close();
 
 if (!isset($input['name']) || !is_string($input['name'])) {
     sendErrorResponse('Nama wajib diisi dengan teks.', 422);
 }
 
 $name = trim($input['name']);
-
 if (mb_strlen($name, 'UTF-8') < 3 || mb_strlen($name, 'UTF-8') > 100) {
     sendErrorResponse('Nama harus terdiri dari 3 sampai 100 karakter.', 422);
 }
 
-$bio = null;
-$hasBio = false;
+$nameEsc = mysqli_real_escape_string($conn, $name);
+
+// Jika bio ikut dikirim, validasi dan ikut perbarui; jika tidak, cukup perbarui nama
 if (array_key_exists('bio', $input)) {
-    $hasBio = true;
     if ($input['bio'] !== null && !is_string($input['bio'])) {
         sendErrorResponse('Bio harus berupa teks atau null.', 422);
     }
-    if (is_string($input['bio'])) {
+
+    if ($input['bio'] === null || trim($input['bio']) === '') {
+        $sql = "UPDATE users SET name = '$nameEsc', bio = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = $userId";
+    } else {
         $bio = trim($input['bio']);
         if (mb_strlen($bio, 'UTF-8') > 255) {
             sendErrorResponse('Bio maksimal 255 karakter.', 422);
         }
+        $bioEsc = mysqli_real_escape_string($conn, $bio);
+        $sql = "UPDATE users SET name = '$nameEsc', bio = '$bioEsc', updated_at = CURRENT_TIMESTAMP WHERE id = $userId";
     }
-}
-
-if ($hasBio) {
-    $stmt = $pdo->prepare('UPDATE users SET name = ?, bio = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-    $stmt->execute([$name, $bio, $user['id']]);
 } else {
-    $stmt = $pdo->prepare('UPDATE users SET name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-    $stmt->execute([$name, $user['id']]);
+    $sql = "UPDATE users SET name = '$nameEsc', updated_at = CURRENT_TIMESTAMP WHERE id = $userId";
 }
 
-$stmt = $pdo->prepare(
-    'SELECT id, name, email, role, avatar_path, bio, created_at, updated_at
-     FROM users
-     WHERE id = ?'
-);
-$stmt->execute([$user['id']]);
-$updatedUser = $stmt->fetch();
+if (!mysqli_query($conn, $sql)) {
+    sendErrorResponse('Gagal memperbarui profil.', 500);
+}
 
-if ($updatedUser === false) {
+// Ambil ulang data profil terbaru untuk dikirim ke frontend
+$result = mysqli_query(
+    $conn,
+    "SELECT id, name, email, role FROM users WHERE id = $userId LIMIT 1"
+);
+$updatedUser = $result ? mysqli_fetch_assoc($result) : null;
+
+if (!$updatedUser) {
     sendErrorResponse('Pengguna tidak ditemukan.', 404);
 }
 

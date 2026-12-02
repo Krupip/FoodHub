@@ -1,49 +1,45 @@
 <?php
 
-declare(strict_types=1);
+// Mematikan error otomatis mysqli agar bisa kita cek manual memakai if (!$conn)
+mysqli_report(MYSQLI_REPORT_OFF);
 
-function getDatabaseConnection(): PDO
+// Fungsi untuk membuka koneksi ke database MySQL (hanya dibuka 1 kali per request)
+function getDatabaseConnection()
 {
-    static $connection = null;
+    // static agar koneksi disimpan sementara dan tidak membuka koneksi berulang kali
+    static $conn = null;
 
-    if ($connection instanceof PDO) {
-        return $connection;
+    if ($conn !== null) {
+        return $conn;
     }
 
+    // Pakai database.local.php jika ada; kalau tidak ada, pakai database.example.php
     $configPath = __DIR__ . '/database.local.php';
-
-    if (!is_file($configPath)) {
-        throw new RuntimeException(
-            'Konfigurasi database belum tersedia. Ikuti petunjuk di backend/README.md.'
-        );
+    if (!file_exists($configPath)) {
+        $configPath = __DIR__ . '/database.example.php';
     }
 
-    if (!extension_loaded('pdo_mysql')) {
-        throw new RuntimeException('Ekstensi PHP pdo_mysql belum aktif.');
-    }
-
+    // Ambil isi array konfigurasi (host, username, password, database, port)
     $config = require $configPath;
 
-    $dsn = sprintf(
-        'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
+    // Hubungkan PHP ke MySQL menggunakan mysqli_connect
+    $conn = @mysqli_connect(
         $config['host'],
-        $config['port'],
-        $config['database']
+        $config['username'],
+        $config['password'],
+        $config['database'],
+        $config['port']
     );
 
-    try {
-        $connection = new PDO($dsn, $config['username'], $config['password'], [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
-    } catch (PDOException $exception) {
-        error_log('FoodHub: koneksi database gagal. ' . $exception->getMessage());
-
-        throw new RuntimeException(
-            'Tidak dapat terhubung ke database. Periksa konfigurasi dan layanan MySQL/MariaDB.'
-        );
+    // Jika koneksi gagal, langsung kirim pesan error JSON dan hentikan skrip
+    if (!$conn) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => 'Koneksi database gagal: ' . mysqli_connect_error()]);
+        exit;
     }
 
-    return $connection;
+    // Atur karakter ke utf8mb4 agar mendukung semua huruf dan emoji
+    mysqli_set_charset($conn, 'utf8mb4');
+    return $conn;
 }
