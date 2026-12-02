@@ -19,7 +19,6 @@ Antarmuka web FoodHub untuk menjelajahi resep masakan Nusantara. Frontend menggu
 | `admin/kelola-pengguna.html` | Pengelolaan pengguna |
 | `css/style.css` | Gaya dan tata letak halaman |
 | `js/main.js` | Logika interaksi halaman dan komunikasi API |
-| `tests/auth.test.js` | Pengujian otomatis autentikasi |
 | `img/` | Logo, gambar resep, dan foto unggahan |
 
 ## Halaman yang didukung
