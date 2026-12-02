@@ -1,6 +1,6 @@
 /* FoodHub - main.js
    Inti aplikasi: data halaman, fungsi bantu, komunikasi API, dan penjalan halaman.
-   Gaya Petani Kode: nama deskriptif, komentar jelas, kode rata kiri ke bawah. */
+   Nama deskriptif, komentar jelas, kode rata kiri ke bawah. */
 'use strict';
 
 // 1. Data halaman dan status yang dipakai bersama semua file JS
