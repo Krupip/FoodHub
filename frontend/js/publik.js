@@ -1,9 +1,9 @@
 /* FoodHub - publik.js
    Logika halaman umum: beranda, daftar resep, FAQ, masuk, daftar, dan profil.
-   Halaman detail resep ada di detail.js. */
+   Halaman detail resep dipisah di detail.js. */
 'use strict';
 
-// Beranda: tampilkan 4 resep terpopuler
+// Halaman Beranda: tampilkan 4 resep terpopuler
 HALAMAN.index = async function () {
   try {
     const { recipes } = await api('recipes.php?sort=popular&limit=4');
@@ -13,18 +13,21 @@ HALAMAN.index = async function () {
   }
 };
 
-// Daftar resep: cari berdasarkan nama/bahan, kategori, waktu masak, dan kesulitan
+// Halaman Daftar Resep: cari berdasarkan nama/bahan dan filter kategori
 HALAMAN['daftar-resep'] = async function () {
   const kolom = { q: '#fq', category: '#fk', max_time: '#fw', difficulty: '#fd' };
   const awal = {
     q: parameterUrl.get('q') || parameterUrl.get('cari'),
     category: parameterUrl.get('category') || parameterUrl.get('kategori')
   };
+  // Isi nilai awal kotak pencarian/filter jika ada parameter di URL (misal dari beranda)
   Object.entries(kolom).forEach(([kunci, pemilih]) => {
     const bidang = $(pemilih);
     if (bidang) bidang.value = awal[kunci] || '';
   });
+
   let penunda = null;
+  // Mengambil daftar resep dari backend sesuai filter yang dipilih
   const cariResep = async () => {
     const query = new URLSearchParams();
     Object.entries(kolom).forEach(([kunci, pemilih]) => {
@@ -41,7 +44,8 @@ HALAMAN['daftar-resep'] = async function () {
       $('#rl').innerHTML = kosong('Gagal memuat resep.');
     }
   };
-  // Ketikan ditunda 300 ms agar server tidak dibanjiri permintaan
+
+  // Ketikan ditunda 300 ms (debounce) agar server tidak dibanjiri request saat mengetik
   $('#fq').addEventListener('input', () => {
     clearTimeout(penunda);
     penunda = setTimeout(cariResep, 300);
@@ -53,7 +57,7 @@ HALAMAN['daftar-resep'] = async function () {
   cariResep();
 };
 
-// FAQ: hanya satu pertanyaan yang terbuka dalam satu waktu
+// Halaman FAQ: otomatis tutup pertanyaan lain saat 1 pertanyaan dibuka
 HALAMAN.faq = function () {
   $$('.faq details').forEach(item => {
     item.addEventListener('toggle', () => {
@@ -63,8 +67,9 @@ HALAMAN.faq = function () {
   });
 };
 
-// Masuk
+// Halaman Masuk (Login)
 HALAMAN.masuk = function () {
+  // Jika sudah login, langsung arahkan ke dasbor admin atau profil
   if (penggunaAktif) {
     return location.replace(penggunaAktif.role === 'admin' ? 'admin/dasbor.html' : 'profil.html');
   }
@@ -75,8 +80,10 @@ HALAMAN.masuk = function () {
     const email = $('#em').value.trim().toLowerCase();
     const sandi = $('#pw').value;
     if (!email || !sandi) return 'Email dan kata sandi wajib diisi.';
-    const badan = { email, password: sandi, remember: $('#ing').checked };
+    const badan = { email, password: sandi };
     await api('auth.php?action=login', { method: 'POST', body: badan });
+
+    // Arahkan ke halaman tujuan (?next=...) atau beranda/dasbor
     const tujuan = parameterUrl.get('next');
     const tujuanAman = tujuan && /^(admin\/)?[a-z-]+\.html/i.test(tujuan);
     const beranda = penggunaAktif.role === 'admin' ? 'admin/dasbor.html' : 'index.html';
@@ -84,19 +91,19 @@ HALAMAN.masuk = function () {
   });
 };
 
-// Daftar akun baru
+// Halaman Daftar (Register akun baru)
 HALAMAN.daftar = function () {
   if (penggunaAktif) return location.replace('profil.html');
   pasangForm($('#df'), $('#er'), async () => {
     const nama = $('#dn').value.trim();
     const email = $('#de').value.trim().toLowerCase();
     const sandi = $('#dp').value;
+    // Kumpulkan pesan validasi input sebelum dikirim ke backend
     const galat = [
       nama.length < 3 && 'Nama min 3 karakter.',
       !emailValid(email) && 'Email tidak valid.',
       sandi.length < 8 && 'Kata sandi min 8 karakter.',
-      sandi !== $('#dk').value && 'Konfirmasi kata sandi tidak sama.',
-      !$('#ds').checked && 'Centang persetujuan syarat.'
+      sandi !== $('#dk').value && 'Konfirmasi kata sandi tidak sama.'
     ].filter(Boolean);
     if (galat.length) return galat.join(' ');
     await api('auth.php?action=register', { method: 'POST', body: { name: nama, email, password: sandi } });
@@ -104,12 +111,13 @@ HALAMAN.daftar = function () {
   });
 };
 
-// Profil: ubah nama dan lihat resep favorit
+// Halaman Profil: tampilkan info akun, form ubah nama, dan daftar resep favorit
 HALAMAN.profil = async function () {
   let profil = penggunaAktif;
   let favorit = [];
   try { profil = (await api('profile.php')).user || penggunaAktif; } catch (error) { /* pakai data sesi */ }
   try { favorit = (await api('favorites.php')).recipes || []; } catch (error) { /* favorit kosong */ }
+
   $('#pf').innerHTML = `
     <h1>Profil Saya</h1>
     <div class="panel">
@@ -125,6 +133,7 @@ HALAMAN.profil = async function () {
     </div>
     <h2>Favorit (${favorit.length})</h2>
     <div class="grid">${favorit.map(kartuResep).join('') || kosong('Belum ada resep favorit.')}</div>`;
+
   pasangForm($('#nf'), $('#ne'), async () => {
     const nama = $('#nn').value.trim();
     if (nama.length < 3) return 'Nama min 3 karakter.';

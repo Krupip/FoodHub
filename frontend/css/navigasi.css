@@ -1,6 +1,7 @@
 /* FoodHub - navigasi.css
    Header, menu navigasi, avatar, dan dropdown akun. */
 
+/* Latar belakang & garis bawah untuk navbar publik dan menu admin */
 #nav,
 #header-atas,
 #menu-samping {
@@ -46,6 +47,7 @@
   object-fit: contain;
 }
 
+/* Gaya tautan menu navigasi dan tombol menu aktif (.on) */
 .nl a,
 #menu-samping a,
 #menu-samping button,

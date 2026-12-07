@@ -9,17 +9,20 @@
   <link rel="icon" href="img/logo-foodhub.jpg">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<!-- Bagian badan: semua konten yang tampil di browser -->
+<!-- Bagian badan: data-page="faq" menjalankan HALAMAN.faq di publik.js -->
 <body data-page="faq" data-root="" data-access="">
+  <!-- Navbar diisi otomatis oleh navigasi.js -->
   <header id="nav"></header>
 
   <main>
     <div class="container narrow faq">
+      <!-- Judul halaman FAQ -->
       <div class="ph">
         <h1>Pertanyaan Umum (FAQ)</h1>
         <p>Pertanyaan yang sering diajukan seputar penggunaan FoodHub.</p>
       </div>
 
+      <!-- Daftar pertanyaan untuk pengunjung umum (memakai tag <details> bawaan HTML) -->
       <section class="faq-section" aria-labelledby="faq-pengunjung">
         <h2 class="faq-section-title" id="faq-pengunjung">Untuk Pengunjung</h2>
         <details open>
@@ -43,6 +46,7 @@
         </details>
       </section>
 
+      <!-- Daftar pertanyaan untuk member terdaftar -->
       <section class="faq-section" aria-labelledby="faq-member">
         <h2 class="faq-section-title" id="faq-member">Untuk Member</h2>
         <details>
@@ -66,6 +70,7 @@
         </details>
       </section>
 
+      <!-- Kotak info kontak -->
       <div class="panel" style="margin-top:2rem;text-align:center">
         <h3>Masih punya pertanyaan?</h3>
         <p class="teks-redup">Hubungi kami melalui email: <a href="mailto:kontak@foodhub.id"><b>kontak@foodhub.id</b></a></p>
@@ -73,6 +78,7 @@
     </div>
   </main>
 
+  <!-- Footer diisi otomatis oleh navigasi.js -->
   <footer id="foot"></footer>
   <script src="js/main.js"></script>
   <script src="js/api.js"></script>

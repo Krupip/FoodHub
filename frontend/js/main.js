@@ -1,46 +1,63 @@
 /* FoodHub - main.js
-   Inti aplikasi: data halaman, fungsi bantu, komunikasi API, dan penjalan halaman.
-   Nama deskriptif, komentar jelas, kode rata kiri ke bawah. */
+   Inti aplikasi: data halaman, fungsi bantu, dan penjalan halaman.
+   Dimuat pertama kali di semua halaman HTML sebelum file JS lainnya. */
 'use strict';
 
 // 1. Data halaman dan status yang dipakai bersama semua file JS
+// Mengambil atribut data-page, data-root, dan data-access dari tag <body>
 const { page: halaman, root: akar = '', access: hakAkses = '' } = document.body.dataset;
+
+// Membaca parameter di URL (contoh: ?id=1 atau ?q=soto)
 const parameterUrl = new URLSearchParams(location.search);
+
+// Pesan error standar jika respons login/sesi dari server tidak valid
 const PESAN_AUTH = 'Respons autentikasi server tidak valid. Silakan coba lagi.';
-const PESAN_CSRF = 'Token CSRF server hilang atau tidak valid. Muat ulang halaman.';
-let tokenCsrf = null;
+
+// Menyimpan data user yang sedang login (null jika belum login)
 let penggunaAktif = null;
+
+// Wadah fungsi per halaman (misal HALAMAN.index, HALAMAN.profil, dll.)
 const HALAMAN = {};
 
 // 2. Fungsi bantu umum
+// Jalan pintas untuk mengambil 1 elemen HTML (mirip document.querySelector)
 const $ = pemilih => document.querySelector(pemilih);
+
+// Jalan pintas untuk mengambil banyak elemen HTML sebagai array
 const $$ = pemilih => Array.from(document.querySelectorAll(pemilih));
+
+// Mengecek apakah format teks email valid
 const emailValid = email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+// Membuat URL endpoint admin dengan parameter ?id=...
 const urlAdmin = (berkas, id) => 'admin/' + berkas + '.php?id=' + encodeURIComponent(id);
 
-// Mengamankan teks agar tidak terbaca sebagai HTML
+// Mengamankan teks agar karakter HTML (<, >, &, dll.) tidak terbaca sebagai tag HTML
 function esc(teks) {
   const pengganti = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   return String(teks ?? '').replace(/[&<>"']/g, huruf => pengganti[huruf]);
 }
 
+// Menyiapkan alamat gambar yang aman (menambahkan awalan root jika path lokal)
 function gambar(path) {
   if (!path) return '';
   if (/^(https?:|data:)/.test(path)) return path;
   return akar + esc(path);
 }
 
+// Membuat tampilan kotak pesan saat daftar resep kosong
 function kosong(teks) {
   return `<div class="panel empty"><p class="teks-redup">${teks}</p></div>`;
 }
 
+// Menampilkan pesan sukses (hijau) atau error (merah) di dalam kotak status form
 function tampilkanStatus(elemen, teks, sukses) {
   elemen.className = sukses ? 'ok' : 'err';
   elemen.textContent = teks;
   elemen.hidden = false;
 }
 
-// Notifikasi kecil di pojok layar
+// Menampilkan notifikasi kecil (toast) di pojok kanan bawah selama 2,6 detik
 function tampilkanToast(teks) {
   let toast = $('#toast');
   if (!toast) {
@@ -54,7 +71,7 @@ function tampilkanToast(teks) {
   toast.timer = setTimeout(() => { toast.className = ''; }, 2600);
 }
 
-// Menjalankan tugas async; jika gagal, pesan error tampil sebagai toast
+// Menjalankan tugas async; jika gagal, pesan error otomatis tampil sebagai toast
 async function coba(tugas, pesan) {
   try {
     await tugas();
@@ -63,7 +80,7 @@ async function coba(tugas, pesan) {
   }
 }
 
-// Kartu resep dipakai di beranda, daftar resep, dan profil
+// Membuat HTML kartu resep (dipakai di beranda, daftar resep, dan profil favorit)
 function kartuResep(resep) {
   const foto = gambar(resep.image_path);
   const tag = foto ? `<img src="${foto}" alt="${esc(resep.title)}">` : '';
@@ -80,7 +97,7 @@ function kartuResep(resep) {
     </a>`;
 }
 
-// Mengikat form: tugas() mengembalikan teks error bila data tidak valid; klik ganda dicegah
+// Mengikat event submit pada form: mencegah klik ganda dan menampilkan error bila gagal
 function pasangForm(form, kotak, tugas) {
   let sibuk = false;
   form.addEventListener('submit', async event => {
@@ -97,7 +114,7 @@ function pasangForm(form, kotak, tugas) {
   });
 }
 
-// 3. Menjalankan logika halaman yang sesuai atribut data-page di <body>
+// 3. Menjalankan navigasi & logika halaman yang sesuai atribut data-page di <body>
 async function mulai() {
   const boleh = await mulaiNavigasi();
   if (!boleh || !HALAMAN[halaman]) return;
@@ -108,4 +125,5 @@ async function mulai() {
   }
 }
 
+// Jalankan fungsi mulai() setelah seluruh HTML selesai dimuat browser
 document.addEventListener('DOMContentLoaded', mulai);

@@ -17,10 +17,7 @@ $userId = (int) $user['id'];
 
 // 1. GET: Ambil data profil user yang sedang login
 if ($method === 'GET') {
-    $result = mysqli_query(
-        $conn,
-        "SELECT id, name, email, role FROM users WHERE id = $userId LIMIT 1"
-    );
+    $result = mysqli_query($conn, "SELECT id, name, email, role FROM users WHERE id = $userId LIMIT 1");
     $profile = $result ? mysqli_fetch_assoc($result) : null;
 
     if (!$profile) {
@@ -31,7 +28,7 @@ if ($method === 'GET') {
     sendJsonResponse(['user' => $profile]);
 }
 
-// 2. POST / PUT / PATCH: Perbarui nama (dan bio opsional) user
+// 2. POST / PUT / PATCH: Perbarui nama user
 $input = readJsonBody();
 
 if (!isset($input['name']) || !is_string($input['name'])) {
@@ -44,36 +41,14 @@ if (mb_strlen($name, 'UTF-8') < 3 || mb_strlen($name, 'UTF-8') > 100) {
 }
 
 $nameEsc = mysqli_real_escape_string($conn, $name);
-
-// Jika bio ikut dikirim, validasi dan ikut perbarui; jika tidak, cukup perbarui nama
-if (array_key_exists('bio', $input)) {
-    if ($input['bio'] !== null && !is_string($input['bio'])) {
-        sendErrorResponse('Bio harus berupa teks atau null.', 422);
-    }
-
-    if ($input['bio'] === null || trim($input['bio']) === '') {
-        $sql = "UPDATE users SET name = '$nameEsc', bio = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = $userId";
-    } else {
-        $bio = trim($input['bio']);
-        if (mb_strlen($bio, 'UTF-8') > 255) {
-            sendErrorResponse('Bio maksimal 255 karakter.', 422);
-        }
-        $bioEsc = mysqli_real_escape_string($conn, $bio);
-        $sql = "UPDATE users SET name = '$nameEsc', bio = '$bioEsc', updated_at = CURRENT_TIMESTAMP WHERE id = $userId";
-    }
-} else {
-    $sql = "UPDATE users SET name = '$nameEsc', updated_at = CURRENT_TIMESTAMP WHERE id = $userId";
-}
+$sql = "UPDATE users SET name = '$nameEsc', updated_at = CURRENT_TIMESTAMP WHERE id = $userId";
 
 if (!mysqli_query($conn, $sql)) {
     sendErrorResponse('Gagal memperbarui profil.', 500);
 }
 
 // Ambil ulang data profil terbaru untuk dikirim ke frontend
-$result = mysqli_query(
-    $conn,
-    "SELECT id, name, email, role FROM users WHERE id = $userId LIMIT 1"
-);
+$result = mysqli_query($conn, "SELECT id, name, email, role FROM users WHERE id = $userId LIMIT 1");
 $updatedUser = $result ? mysqli_fetch_assoc($result) : null;
 
 if (!$updatedUser) {

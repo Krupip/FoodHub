@@ -1,6 +1,7 @@
 /* FoodHub - komponen.css
    Komponen yang dipakai berulang: hero, kartu resep, tag, chip, dan status. */
 
+/* Bagian hero di beranda dan baris pencarian/filter */
 .hero {
   margin-bottom: 1.8rem;
   padding: 2.5rem 0;
@@ -71,6 +72,7 @@
   font-size: 0.85rem;
 }
 
+/* Gambar sampul kartu resep dengan tinggi seragam */
 .thumb {
   width: 100%;
   height: 160px;

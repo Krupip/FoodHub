@@ -15,48 +15,28 @@ $user = requireLogin();
 $conn = getDatabaseConnection();
 $userId = (int) $user['id'];
 
-// 1. GET: Ambil daftar ulasan (berdasarkan ?recipe_id=... atau semua ulasan milik user sendiri)
+// 1. GET: Ambil semua ulasan untuk resep tertentu (?recipe_id=...)
 if ($method === 'GET') {
     $recipeId = readQueryInt('recipe_id', 1, 4294967295);
-    $reviews = [];
+    if ($recipeId === null) {
+        sendErrorResponse('Parameter recipe_id wajib diisi.', 422);
+    }
 
-    if ($recipeId !== null) {
-        // Ambil semua ulasan untuk resep tertentu beserta nama penulis ulasannya
-        $sql = "SELECT u.name AS user_name, rv.rating, rv.comment, rv.created_at
-                FROM reviews rv
-                JOIN users u ON u.id = rv.user_id
-                WHERE rv.recipe_id = $recipeId
-                ORDER BY rv.created_at DESC, rv.id DESC";
-        $result = mysqli_query($conn, $sql);
-        if ($result) {
-            while ($row = mysqli_fetch_assoc($result)) {
-                $reviews[] = [
-                    'user_name' => $row['user_name'],
-                    'rating' => (int) $row['rating'],
-                    'comment' => $row['comment'],
-                    'created_at' => $row['created_at'],
-                ];
-            }
-        }
-    } else {
-        // Jika tanpa recipe_id, ambil daftar ulasan yang ditulis oleh user yang sedang login
-        $sql = "SELECT rv.id, rv.recipe_id, r.title AS recipe_title, rv.rating, rv.comment, rv.created_at
-                FROM reviews rv
-                JOIN recipes r ON r.id = rv.recipe_id
-                WHERE rv.user_id = $userId
-                ORDER BY rv.created_at DESC, rv.id DESC";
-        $result = mysqli_query($conn, $sql);
-        if ($result) {
-            while ($row = mysqli_fetch_assoc($result)) {
-                $reviews[] = [
-                    'id' => (int) $row['id'],
-                    'recipe_id' => (int) $row['recipe_id'],
-                    'recipe_title' => $row['recipe_title'],
-                    'rating' => (int) $row['rating'],
-                    'comment' => $row['comment'],
-                    'created_at' => $row['created_at'],
-                ];
-            }
+    $reviews = [];
+    $sql = "SELECT u.name AS user_name, rv.rating, rv.comment, rv.created_at
+            FROM reviews rv
+            JOIN users u ON u.id = rv.user_id
+            WHERE rv.recipe_id = $recipeId
+            ORDER BY rv.created_at DESC, rv.id DESC";
+    $result = mysqli_query($conn, $sql);
+    if ($result) {
+        while ($row = mysqli_fetch_assoc($result)) {
+            $reviews[] = [
+                'user_name' => $row['user_name'],
+                'rating' => (int) $row['rating'],
+                'comment' => $row['comment'],
+                'created_at' => $row['created_at'],
+            ];
         }
     }
 
@@ -115,24 +95,7 @@ if ($method === 'POST') {
         sendErrorResponse('Gagal menyimpan ulasan.', 500);
     }
 
-    // Ambil ulang ulasan yang baru disimpan untuk dikirim ke frontend
-    $resSaved = mysqli_query(
-        $conn,
-        "SELECT id, recipe_id, rating, comment, created_at
-         FROM reviews WHERE recipe_id = $recipeId AND user_id = $userId LIMIT 1"
-    );
-    $saved = mysqli_fetch_assoc($resSaved);
-
-    sendJsonResponse([
-        'message' => 'Ulasan berhasil dikirim.',
-        'review' => [
-            'id' => (int) $saved['id'],
-            'recipe_id' => (int) $saved['recipe_id'],
-            'rating' => (int) $saved['rating'],
-            'comment' => $saved['comment'],
-            'created_at' => $saved['created_at'],
-        ],
-    ]);
+    sendJsonResponse(['message' => 'Ulasan berhasil dikirim.']);
 }
 
 // 3. DELETE: Hapus ulasan milik user sendiri pada resep tertentu (?recipe_id=...)

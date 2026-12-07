@@ -14,10 +14,6 @@ if (!in_array($action, ['register', 'login', 'me', 'logout'], true)) {
 if ($action === 'me') {
     requireRequestMethod('GET');
     $user = getAuthenticatedUser();
-    if ($user !== null) {
-        // Header dummy agar frontend api.js tidak error
-        header('X-CSRF-Token: ' . str_repeat('0', 64));
-    }
     // Kembalikan data user jika login, atau null jika belum login
     sendJsonResponse(['user' => $user]);
 }
@@ -30,11 +26,6 @@ if ($action === 'logout') {
     // Kosongkan dan hancurkan session login di server
     $_SESSION = [];
     session_destroy();
-
-    // Hapus juga cookie "Ingat saya" jika ada
-    if (isset($_COOKIE['remember_user_id'])) {
-        setcookie('remember_user_id', '', time() - 3600, '/');
-    }
 
     sendJsonResponse(['message' => 'Berhasil keluar.']);
 }
@@ -77,10 +68,6 @@ if (mb_strlen($password, 'UTF-8') < $minLength || strlen($password) > 72) {
 
 // --- Proses Login ---
 if ($action === 'login') {
-    if (isset($input['remember']) && !is_bool($input['remember'])) {
-        sendErrorResponse('Pilihan ingat saya harus berupa boolean.', 422);
-    }
-
     // Cari user berdasarkan email
     $emailEsc = mysqli_real_escape_string($conn, $email);
     $result = mysqli_query($conn, "SELECT id, name, email, password_hash, role FROM users WHERE email = '$emailEsc' LIMIT 1");
@@ -96,18 +83,10 @@ if ($action === 'login') {
     startUserSession();
     $_SESSION['user_id'] = $userId;
 
-    // Jika centang "Ingat saya", simpan cookie selama 30 hari; jika tidak, hapus cookie lama
-    if (!empty($input['remember'])) {
-        setcookie('remember_user_id', (string) $userId, time() + 86400 * 30, '/');
-    } elseif (isset($_COOKIE['remember_user_id'])) {
-        setcookie('remember_user_id', '', time() - 3600, '/');
-    }
-
     // Jangan pernah kirim password_hash ke frontend
     unset($user['password_hash']);
     $user['id'] = $userId;
 
-    header('X-CSRF-Token: ' . str_repeat('0', 64));
     sendJsonResponse(['user' => $user]);
 }
 
@@ -135,7 +114,6 @@ $userId = (int) mysqli_insert_id($conn);
 startUserSession();
 $_SESSION['user_id'] = $userId;
 
-header('X-CSRF-Token: ' . str_repeat('0', 64));
 sendJsonResponse([
     'user' => [
         'id' => $userId,

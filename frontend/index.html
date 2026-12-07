@@ -14,20 +14,24 @@
   <link rel="stylesheet" href="css/komponen.css">
   <link rel="stylesheet" href="css/halaman.css">
 </head>
-<!-- Bagian badan: semua konten yang tampil di browser -->
+<!-- Bagian badan: data-page="index" dipakai main.js untuk menjalankan HALAMAN.index -->
 <body data-page="index" data-root="" data-access="">
+  <!-- Navbar diisi otomatis oleh navigasi.js -->
   <header id="nav"></header>
 
   <main>
+    <!-- Bagian Hero: judul utama, kotak pencarian, dan tombol chip kategori -->
     <section class="hero">
       <div class="container">
         <span class="tag" style="background:#facc15;cursor:default;margin-bottom:12px;">Platform resep makanan digital</span>
         <h1 style="font-size:2.2rem;margin:0.5rem 0 0.8rem;line-height:1.2;">Masak apa hari ini?<br><span style="color:#dc2626;">Temukan di FoodHub.</span></h1>
         <p class="muted" style="max-width:600px;margin:0 auto 1.5rem;">Cari resep dengan takaran jelas, atur jumlah porsi sesuai kebutuhan, dan simpan resep favoritmu.</p>
+        <!-- Form pencarian langsung mengarahkan ke daftar-resep.html?q=... -->
         <form id="heroForm" class="searchbar" role="search" action="daftar-resep.html" method="GET" style="display:flex;gap:0.6rem;max-width:540px;margin:0 auto 1.2rem;">
           <input id="q" name="q" type="search" placeholder="Cari resep, bahan, atau masakan..." aria-label="Cari resep">
           <button class="btn" type="submit" style="white-space:nowrap;">Cari</button>
         </form>
+        <!-- Pilihan kategori cepat -->
         <div class="chips" style="justify-content:center;">
           <a class="chip on" href="daftar-resep.html">Semua</a>
           <a class="chip" href="daftar-resep.html?kategori=Makanan+Berat">Makanan Berat</a>
@@ -40,13 +44,16 @@
       </div>
     </section>
 
+    <!-- Bagian Resep Populer dan kartu pintasan fitur -->
     <section class="container">
       <div class="kepala-bagian" style="margin-bottom:1.2rem;">
         <h2 style="margin:0;">Resep populer minggu ini</h2>
         <a href="daftar-resep.html">Lihat semua &rarr;</a>
       </div>
+      <!-- Daftar 4 kartu resep populer diisi otomatis oleh publik.js -->
       <div class="grid" id="pop"></div>
 
+      <!-- Dua panel ajakan ke halaman Daftar Resep dan FAQ -->
       <div class="grid home-feature-grid">
         <div class="panel home-highlight home-highlight--recipes">
           <h3 style="margin-top:0;">Jelajahi semua resep</h3>
@@ -62,11 +69,13 @@
     </section>
   </main>
 
+  <!-- Footer hak cipta -->
   <footer id="foot">
     <div class="container" style="padding:1rem 0;">
       <p style="margin:0;">&copy; 2026 <strong>FoodHub</strong> &bull; Platform Resep Makanan Digital Nusantara.</p>
     </div>
   </footer>
+  <!-- Memuat file JavaScript secara berurutan -->
   <script src="js/main.js"></script>
   <script src="js/api.js"></script>
   <script src="js/publik.js"></script>

@@ -2,6 +2,7 @@
    Gaya dasar: variabel warna, reset, wadah halaman, panel, filter, dan footer.
    File lain: tombol.css, form.css, navigasi.css, komponen.css, admin.css */
 
+/* Mengimpor seluruh file CSS pecahan agar cukup memanggil style.css di HTML */
 @import url("tombol.css");
 @import url("form.css");
 @import url("navigasi.css");
@@ -9,6 +10,7 @@
 @import url("halaman.css");
 @import url("admin.css");
 
+/* Variabel warna tema FoodHub agar mudah diubah dari satu tempat */
 :root {
   --hitam: #1c1917;
   --merah: #dc2626;
@@ -20,6 +22,7 @@
   --bayangan: 4px 4px 0 #1c1917;
 }
 
+/* Pengaturan dasar body, gambar, tautan, dan atribut [hidden] */
 * {
   box-sizing: border-box;
 }

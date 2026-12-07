@@ -1,4 +1,4 @@
-﻿<!-- Deklarasi dokumen HTML5 -->
+<!-- Deklarasi dokumen HTML5 -->
 <!DOCTYPE html>
 <html lang="id">
 <!-- Bagian kepala: metadata, judul tab, ikon, dan file CSS -->
@@ -9,21 +9,24 @@
   <link rel="icon" href="../img/logo-foodhub.jpg">
   <link rel="stylesheet" href="../css/style.css">
 </head>
-<!-- Bagian badan: semua konten yang tampil di browser -->
+<!-- Bagian badan: data-access="admin" membatasi halaman ini hanya untuk akun admin -->
 <body data-page="dasbor" data-root="../" data-access="admin">
-  <!-- Header atas dan menu samping -->
+  <!-- Header atas dan menu navigasi admin (diisi otomatis oleh navigasi.js) -->
   <header id="header-atas"></header>
   <nav id="menu-samping"></nav>
 
   <main class="admin-konten">
     <h1>Dasbor</h1>
     <div id="dasbor-statistik">
+      <!-- 4 kotak statistik (angkanya diisi oleh HALAMAN.dasbor di admin.js) -->
       <div class="kotak-statistik">
         <div class="panel"><b id="statTotal">0</b>Total resep</div>
         <div class="panel"><b id="statTayang">0</b>Resep tayang</div>
         <div class="panel"><b id="statSembunyi">0</b>Disembunyikan</div>
         <div class="panel"><b id="statPengguna">0</b>Pengguna</div>
       </div>
+
+      <!-- Pintasan ke halaman Kelola Resep dan Kelola Pengguna -->
       <div class="baris">
         <div class="lebar">
           <b>Kelola Resep</b><br>
@@ -41,6 +44,7 @@
     </div>
   </main>
 
+  <!-- Memuat file JavaScript secara berurutan -->
   <script src="../js/main.js"></script>
   <script src="../js/api.js"></script>
   <script src="../js/admin.js"></script>

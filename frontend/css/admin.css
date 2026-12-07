@@ -1,6 +1,7 @@
 /* FoodHub - admin.css
    Halaman admin: statistik, tabel, tombol aksi, pesan error/sukses, dan toast. */
 
+/* Kotak angka statistik dan baris pintasan di dasbor admin */
 .admin-konten {
   padding-bottom: 2rem;
 }
@@ -87,6 +88,7 @@ td.kosong {
   gap: 0.5rem;
 }
 
+/* Thumbnail foto kecil di tabel dan pratinjau foto pada form */
 .t-thumb {
   width: 40px;
   height: 40px;

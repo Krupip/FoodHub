@@ -3,15 +3,17 @@
    Dimuat sebelum admin-resep.js. */
 'use strict';
 
+// Format file gambar yang diperbolehkan (sama dengan backend/api/admin/upload.php)
 const FORMAT_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
 
-// Aturan sama dengan backend upload.php: JPG/PNG/WebP, maksimal 5 MB
+// Memeriksa format dan ukuran file foto sebelum diupload (maksimal 5 MB)
 function periksaFoto(file) {
   if (file?.type && !FORMAT_FOTO.includes(file.type)) return 'Format foto harus JPG, PNG, atau WebP.';
   if (file?.size > 5 * 1024 * 1024) return 'Ukuran foto maksimal 5 MB.';
   return '';
 }
 
+// Membuat HTML 1 baris tabel resep di halaman Kelola Resep Admin
 function barisResep(resep) {
   const tayang = resep.is_published == 1;
   const foto = gambar(resep.image_path || resep.image);
@@ -36,10 +38,10 @@ function barisResep(resep) {
     </tr>`;
 }
 
-// Baris teks di textarea diubah menjadi larik; baris kosong dibuang
+// Memecah isi textarea per baris menjadi array dan membuang baris kosong
 const barisTeks = id => $('#' + id).value.split('\n').map(b => b.trim()).filter(Boolean);
 
-// Format bahan per baris: "Nama, Jumlah, Satuan"
+// Mengubah 1 baris teks bahan ("Nama, Jumlah, Satuan") menjadi objek untuk dikirim ke backend
 function ubahBahan(baris) {
   const [nama, jumlah, satuan] = baris.split(',').map(s => s.trim());
   return { name: nama || baris, quantity: Number(jumlah) || 1, unit: satuan || 'secukupnya' };

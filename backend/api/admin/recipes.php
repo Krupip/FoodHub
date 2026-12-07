@@ -69,18 +69,8 @@ if ($method === 'GET') {
         ]);
     }
 
-    // Jika tidak ada ?id=, tampilkan semua resep (Dijalankan jika belum menekan apapun)
-    $search = trim($_GET['q'] ?? ($_GET['search'] ?? ''));
-    $where = '';
-    // Jika GET search nya tidak kosong, maka dimasukkan ke variabel where untuk filter pencarian nanti
-    if ($search !== '') {
-        // Amankan tanda kutip pada kata kunci agar query SQL tidak error
-        $searchEsc = mysqli_real_escape_string($conn, $search);
-        $where = "WHERE title LIKE '%$searchEsc%' OR region LIKE '%$searchEsc%'";
-    }
-
-    // Menjalankan query berdasarkan filter pencarian (menggunakan view v_recipe_cards)
-    $sql = "SELECT id, title, image_path, cook_time_minutes, is_published, categories FROM v_recipe_cards $where ORDER BY created_at DESC";
+    // Jika tidak ada ?id=, tampilkan semua resep untuk tabel Kelola Resep
+    $sql = "SELECT id, title, image_path, cook_time_minutes, is_published, categories FROM v_recipe_cards ORDER BY created_at DESC";
     $res = mysqli_query($conn, $sql);
 
     // Kumpulkan semua baris hasil query ke dalam array $recipes

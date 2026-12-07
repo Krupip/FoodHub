@@ -3,9 +3,10 @@
    Dimuat sebelum detail.js. */
 'use strict';
 
+// Mengubah angka rating (1-5) menjadi simbol bintang (contoh: 4 -> ★★★★☆)
 const bintang = nilai => '★'.repeat(nilai) + '☆'.repeat(5 - nilai);
 
-// Daftar ulasan pengguna lain
+// Mengambil dan menampilkan daftar ulasan pengguna untuk resep tertentu
 async function muatUlasan(id) {
   let ulasan = [];
   try {
@@ -22,13 +23,14 @@ async function muatUlasan(id) {
     </div>`).join('') || '<p class="teks-redup">Belum ada ulasan. Jadilah yang pertama!</p>';
 }
 
-// Form kirim / hapus ulasan (hanya untuk pengguna yang sudah masuk)
+// Memasang form kirim & hapus ulasan (hanya tampil jika user sudah login)
 function pasangFormUlasan(id) {
   if (!penggunaAktif) {
     const tautanMasuk = akar + 'masuk.html?next=' + encodeURIComponent('detail-resep.html?id=' + id);
     $('#formUlasan').innerHTML = `<p class="teks-redup"><a href="${tautanMasuk}">Masuk</a> untuk menulis ulasan.</p>`;
     return;
   }
+
   $('#formUlasan').innerHTML = `
     <form id="uf">
       <div class="err" id="ue" hidden></div>
@@ -49,6 +51,8 @@ function pasangFormUlasan(id) {
       <button class="btn sm" type="submit">Kirim Ulasan</button>
       <button class="btn sm danger" id="uh" type="button">Hapus Ulasan Saya</button>
     </form>`;
+
+  // Kirim atau perbarui ulasan saat form disubmit
   pasangForm($('#uf'), $('#ue'), async () => {
     const badan = { recipe_id: id, rating: Number($('#ur').value), comment: $('#uk').value.trim() };
     await api('reviews.php', { method: 'POST', body: badan });
@@ -56,6 +60,8 @@ function pasangFormUlasan(id) {
     tampilkanToast('Ulasan berhasil dikirim.');
     muatUlasan(id);
   });
+
+  // Hapus ulasan milik user sendiri saat tombol hapus diklik
   $('#uh').addEventListener('click', () => coba(async () => {
     if (!confirm('Hapus ulasan Anda untuk resep ini?')) return;
     await api('reviews.php?recipe_id=' + encodeURIComponent(id), { method: 'DELETE' });

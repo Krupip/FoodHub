@@ -1,11 +1,12 @@
 /* FoodHub - detail.js
-   Halaman detail resep: takaran bahan sesuai porsi dan tombol favorit.
-   Bagian rating/ulasan ada di ulasan.js. */
+   Halaman detail resep: menampilkan info resep, pengatur takaran porsi, dan tombol favorit.
+   Bagian rating/ulasan ditangani oleh ulasan.js. */
 'use strict';
 
+// Mengubah array teks/data menjadi daftar <li>...</li>
 const buatDaftar = (items, isi) => items.map(item => `<li>${isi(item)}</li>`).join('');
 
-// Kerangka halaman detail; bagian dinamis (bahan, porsi, ulasan) diisi fungsi lain
+// Menyusun kerangka HTML halaman detail resep
 function kerangkaDetail(resep) {
   const rating = resep.avg_rating != null ? Number(resep.avg_rating).toFixed(1) : '-';
   const kategori = (resep.categories || []).map(k => `<span class="tag">${esc(k)}</span>`).join(' ');
@@ -39,14 +40,16 @@ function kerangkaDetail(resep) {
     <div class="panel" id="ulasan"></div>`;
 }
 
-// Porsi dan tombol favorit
+// Mengaktifkan tombol + / - porsi dan tombol Simpan ke Favorit
 function pasangPorsiFavorit(resep, id) {
   const tujuanMasuk = akar + 'masuk.html?next=' + encodeURIComponent('detail-resep.html?id=' + id);
   const porsiAwal = resep.servings || 4;
   let porsi = porsiAwal;
   let favorit = Boolean(resep.is_favorite);
+
+  // Hitung ulang takaran bahan dan perbarui tampilan porsi & status tombol favorit
   const tampilkan = () => {
-    // Jumlah bahan dikali (porsi sekarang / porsi awal)
+    // Rumus takaran baru = jumlah awal * (porsi sekarang / porsi awal)
     $('#bahanList').innerHTML = buatDaftar(resep.ingredients, bahan => {
       const hitung = bahan.quantity * porsi / porsiAwal;
       const jumlah = bahan.quantity != null ? Math.round(hitung * 10) / 10 : '';
@@ -57,8 +60,11 @@ function pasangPorsiFavorit(resep, id) {
     $('#porsiDisplay').textContent = $('#sv').textContent = porsi;
     $('#fvt').textContent = favorit ? 'Tersimpan di Favorit' : 'Simpan ke Favorit';
   };
+
   $('#btnPlus').addEventListener('click', () => { porsi++; tampilkan(); });
   $('#btnMinus').addEventListener('click', () => { if (porsi > 1) { porsi--; tampilkan(); } });
+
+  // Saat tombol favorit diklik: jika belum login arahkan ke masuk.html; jika sudah, panggil API
   $('#fv').addEventListener('click', async () => {
     if (!penggunaAktif) return (location.href = tujuanMasuk);
     await coba(async () => {
@@ -71,6 +77,7 @@ function pasangPorsiFavorit(resep, id) {
   tampilkan();
 }
 
+// Titik awal halaman detail-resep.html
 HALAMAN['detail-resep'] = async function () {
   const id = parameterUrl.get('id');
   const tampilkanKosong = judul => {
@@ -80,6 +87,7 @@ HALAMAN['detail-resep'] = async function () {
         <a class="btn" href="daftar-resep.html">Lihat semua</a>
       </div>`;
   };
+
   let resep;
   try {
     resep = (await api('recipes.php?id=' + encodeURIComponent(id)))?.recipe;
@@ -88,6 +96,7 @@ HALAMAN['detail-resep'] = async function () {
     const tidakAda = !id || [404, 422].includes(error.status);
     return tampilkanKosong(tidakAda ? 'Resep tidak ditemukan' : 'Gagal memuat resep');
   }
+
   $('#dr').innerHTML = kerangkaDetail(resep);
   $('#ulasan').innerHTML = '<h2>Ulasan</h2><div id="formUlasan"></div><div id="daftarUlasan"></div>';
   pasangPorsiFavorit(resep, id);

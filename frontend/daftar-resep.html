@@ -9,17 +9,20 @@
   <link rel="icon" href="img/logo-foodhub.jpg">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<!-- Bagian badan: semua konten yang tampil di browser -->
+<!-- Bagian badan: data-page="daftar-resep" menjalankan HALAMAN['daftar-resep'] di publik.js -->
 <body data-page="daftar-resep" data-root="" data-access="">
+  <!-- Navbar diisi otomatis oleh navigasi.js -->
   <header id="nav"></header>
 
   <main>
     <div class="container" style="margin-top:1.5rem;">
+      <!-- Judul halaman -->
       <div class="panel" style="margin-bottom:1.5rem;">
         <h1 style="margin:0 0 0.4rem;">Semua Resep</h1>
         <p class="muted" style="margin:0;">Cari berdasarkan nama, bahan, kategori, waktu memasak, atau tingkat kesulitan.</p>
       </div>
 
+      <!-- Baris pencarian teks dan filter kategori -->
       <div class="filters" style="margin-bottom:1.5rem;">
         <div style="flex:2;min-width:240px;">
           <label class="sm" for="fq"><b>Cari Resep</b></label>
@@ -39,15 +42,18 @@
         </div>
       </div>
 
+      <!-- Wadah grid kartu resep hasil pencarian/filter (diisi oleh publik.js) -->
       <div class="grid" id="rl"></div>
     </div>
   </main>
 
+  <!-- Footer hak cipta -->
   <footer id="foot">
     <div class="container" style="padding:1rem 0;">
       <p style="margin:0 0 0.4rem;">&copy; 2026 <strong>FoodHub</strong> &bull; Platform Resep Makanan Digital Nusantara.</p>
     </div>
   </footer>
+  <!-- Memuat file JavaScript secara berurutan -->
   <script src="js/main.js"></script>
   <script src="js/api.js"></script>
   <script src="js/publik.js"></script>

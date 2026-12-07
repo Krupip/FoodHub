@@ -3,7 +3,7 @@
    Pengelolaan resep ada di admin-resep.js (dimuat setelah file ini). */
 'use strict';
 
-// Memuat data ke dalam tabel; tabel kosong menampilkan pesan
+// Fungsi bantu untuk memuat data dari API lalu mengisi baris ke dalam <tbody> tabel
 async function muatTabel(tabel, jalur, kunci, buatBaris, pesanKosong) {
   let daftar = [];
   try {
@@ -15,7 +15,7 @@ async function muatTabel(tabel, jalur, kunci, buatBaris, pesanKosong) {
     || `<tr><td colspan="6" class="kosong">${pesanKosong}</td></tr>`;
 }
 
-// Satu klik untuk semua tombol di dalam tabel
+// Memasang 1 pendengar klik pada tabel agar tombol Edit/Hapus di baris dinamis tetap berfungsi
 function aksiTabel(tabel, pemilih, tugas, pesanGagal) {
   tabel.addEventListener('click', async event => {
     const tombol = event.target.closest(pemilih);
@@ -23,6 +23,7 @@ function aksiTabel(tabel, pemilih, tugas, pesanGagal) {
   });
 }
 
+// Halaman Dasbor Admin: ambil dan tampilkan 4 angka statistik sistem
 HALAMAN.dasbor = async function () {
   let statistik = {};
   try {
@@ -41,7 +42,7 @@ HALAMAN.dasbor = async function () {
   });
 };
 
-// Satu baris tabel pengguna; admin dan akun sendiri tidak boleh dihapus
+// Membuat HTML 1 baris tabel pengguna; admin dan akun sendiri tidak boleh dihapus
 function barisPengguna(u) {
   const dilindungi = u.role === 'admin' || u.id === penggunaAktif?.id;
   const aksi = dilindungi
@@ -58,24 +59,30 @@ function barisPengguna(u) {
     </tr>`;
 }
 
+// Halaman Kelola Pengguna: lihat daftar, tambah pengguna baru, dan hapus member
 HALAMAN['kelola-pengguna'] = async function () {
   const tabel = $('#userTableBody');
   const panel = $('#userPanel');
   const form = $('#userForm');
   const kotakError = $('#userFormErr');
   const muat = () => muatTabel(tabel, 'admin/users.php', 'users', barisPengguna, 'Tidak ada pengguna.');
+
   $('#btnTambahPengguna').addEventListener('click', () => {
     form.reset();
     kotakError.hidden = true;
     panel.hidden = false;
   });
   $('#userCancel').addEventListener('click', () => { panel.hidden = true; });
+
+  // Hapus pengguna member saat tombol Hapus diklik
   aksiTabel(tabel, '[data-del-u]', async data => {
     if (!confirm(`Hapus pengguna ${data.n}?`)) return;
     await api(urlAdmin('users', data.delU), { method: 'DELETE' });
     tampilkanToast('Pengguna berhasil dihapus.');
     muat();
   }, 'Gagal menghapus pengguna.');
+
+  // Validasi dan simpan pengguna baru saat form disubmit
   pasangForm(form, kotakError, async () => {
     const nama = $('#pengguna-nama').value.trim();
     const email = $('#pengguna-email').value.trim().toLowerCase();
@@ -88,5 +95,6 @@ HALAMAN['kelola-pengguna'] = async function () {
     tampilkanToast('Pengguna baru berhasil ditambahkan!');
     muat();
   });
+
   muat();
 };

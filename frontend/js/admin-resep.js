@@ -11,10 +11,12 @@ HALAMAN['kelola-resep'] = async function () {
   const inputFoto = $('#resep-foto');
   const pratinjau = $('#resep-foto-pratinjau');
   const infoFoto = $('#resep-foto-info');
-  let pathFoto = '';        // path foto yang tersimpan di server (dikirim ulang saat edit)
+
+  let pathFoto = '';        // Path foto yang tersimpan di server (dikirim ulang saat edit)
   let urlSementara = null;  // URL sementara file baru; dilepas agar memori tidak bocor
   let tayangSaatEdit = true;
 
+  // Menampilkan pratinjau foto (dari server atau file baru yang dipilih)
   const aturFoto = (url, info, lokal) => {
     if (urlSementara) URL.revokeObjectURL(urlSementara);
     urlSementara = lokal ? url : null;
@@ -22,22 +24,29 @@ HALAMAN['kelola-resep'] = async function () {
     pratinjau.hidden = !url;
     infoFoto.textContent = info;
   };
+
+  // Menampilkan kembali foto lama dari server (jika user batal memilih file baru)
   const fotoLama = () => aturFoto(
     gambar(pathFoto),
     pathFoto ? 'Foto saat ini. Pilih file baru untuk menggantinya.' : 'Belum ada foto dipilih.',
     false
   );
+
+  // Membuka dan mereset form tambah/edit resep
   const bukaForm = (judul, foto = '', tayang = true) => {
     form.reset();
-    $('#resep-id').value = '';  // input hidden tidak ikut dikosongkan oleh reset()
+    $('#resep-id').value = '';  // Input hidden tidak ikut dikosongkan oleh form.reset()
     $('#modalTitle').textContent = judul;
     pathFoto = foto;
     tayangSaatEdit = tayang;
     fotoLama();
     panel.hidden = false;
   };
+
+  // Memuat ulang daftar resep ke dalam tabel
   const muat = () => muatTabel(tabel, 'admin/recipes.php', 'recipes', barisResep, 'Belum ada resep.');
 
+  // Saat file foto dipilih, periksa ukuran/format lalu tampilkan pratinjaunya
   inputFoto.addEventListener('change', () => {
     const file = inputFoto.files?.[0];
     const pesan = periksaFoto(file);
@@ -49,6 +58,7 @@ HALAMAN['kelola-resep'] = async function () {
     aturFoto(URL.createObjectURL(file), `${file.name} (${(file.size / 1048576).toFixed(2)} MB)`, true);
   });
 
+  // Hapus resep saat tombol Hapus di tabel diklik
   aksiTabel(tabel, '[data-del]', async data => {
     if (!confirm('Hapus resep ini?')) return;
     await api(urlAdmin('recipes', data.del), { method: 'DELETE' });
@@ -56,6 +66,7 @@ HALAMAN['kelola-resep'] = async function () {
     muat();
   }, 'Gagal menghapus.');
 
+  // Ubah status Tayang / Draft saat tombol Tayang/Tarik diklik
   aksiTabel(tabel, '[data-pub]', async data => {
     // Backend mewajibkan is_published bertipe boolean, bukan angka 0/1
     await api(urlAdmin('recipes', data.pub), { method: 'PATCH', body: { is_published: data.v === '1' } });
@@ -63,11 +74,13 @@ HALAMAN['kelola-resep'] = async function () {
     muat();
   }, 'Gagal memperbarui status.');
 
+  // Muat detail 1 resep ke dalam form saat tombol Edit diklik
   aksiTabel(tabel, '[data-edit]', async data => {
     // Endpoint admin dipakai agar resep draft (disembunyikan) tetap bisa diedit
     const resep = (await api(urlAdmin('recipes', data.edit)))?.recipe;
     if (!resep) return;
     bukaForm('Edit Resep', resep.image_path || '', resep.is_published !== false);
+
     const teksBahan = (resep.ingredients || [])
       .map(b => `${b.name || ''}, ${b.quantity || ''}, ${b.unit || ''}`)
       .join('\n');
@@ -83,18 +96,16 @@ HALAMAN['kelola-resep'] = async function () {
       'resep-langkah': (resep.steps || []).join('\n')
     };
     Object.entries(isian).forEach(([id, nilai]) => { $('#' + id).value = nilai; });
-    if (resep.categories?.length) $('#resep-kategori').value = resep.categories[0];
+    // Centang semua checkbox kategori yang dimiliki resep ini
+    $$('input[name="resep-kategori"]').forEach(cb => {
+      cb.checked = (resep.categories || []).includes(cb.value);
+    });
   }, 'Gagal memuat resep.');
 
   $('#btnTambahResep').addEventListener('click', () => bukaForm('Tambah Resep Baru'));
   $('#formCancel').addEventListener('click', () => { bukaForm(''); panel.hidden = true; });
-  $('#cariResepAdmin')?.addEventListener('input', event => {
-    const kata = event.target.value.trim().toLowerCase();
-    $$('#resepTableBody tr').forEach(baris => {
-      baris.hidden = kata ? !baris.textContent.toLowerCase().includes(kata) : false;
-    });
-  });
 
+  // Simpan resep baru (POST) atau perubahan resep (PUT) saat form disubmit
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const judul = $('#resep-nama').value.trim();
@@ -103,22 +114,25 @@ HALAMAN['kelola-resep'] = async function () {
     const id = $('#resep-id').value;
     if (!judul || !cerita) return tampilkanToast('Nama dan deskripsi resep wajib diisi.');
     if (periksaFoto(file)) return tampilkanToast(periksaFoto(file));
+
     const data = {
       title: judul,
       story: cerita,
       region: $('#resep-daerah').value.trim(),
-      categories: [$('#resep-kategori').value].filter(Boolean),
+      categories: $$('input[name="resep-kategori"]:checked').map(cb => cb.value),
       cook_time_minutes: Number($('#resep-waktu').value) || 30,
       difficulty: $('#resep-kesulitan').value || 'sedang',
       servings: Number($('#resep-porsi').value) || 4,
       steps: barisTeks('resep-langkah'),
       ingredients: barisTeks('resep-bahan').map(ubahBahan),
-      image_path: pathFoto,        // tanpa foto baru, foto lama tetap dipakai
-      is_published: tayangSaatEdit // status tayang tidak berubah saat edit
+      image_path: pathFoto,        // Tanpa foto baru, foto lama tetap dipakai
+      is_published: tayangSaatEdit // Status tayang tidak berubah saat edit
     };
+
     tombolSimpan.disabled = true;
     tombolSimpan.textContent = 'Menyimpan...';
     await coba(async () => {
+      // Jika ada file foto baru, upload dulu ke admin/upload.php untuk mendapat image_path
       if (file) {
         const unggahan = new FormData();
         unggahan.append('image', file);
@@ -130,8 +144,10 @@ HALAMAN['kelola-resep'] = async function () {
       panel.hidden = true;
       muat();
     }, 'Gagal menyimpan resep.');
+
     tombolSimpan.disabled = false;
     tombolSimpan.textContent = 'Simpan Resep';
   });
+
   muat();
 };

@@ -15,12 +15,6 @@ function getAuthenticatedUser()
 
     $userId = $_SESSION['user_id'] ?? null;
 
-    // Jika session kosong, cek cookie remember sederhana (jika user sebelumnya centang "Ingat saya")
-    if (!$userId && isset($_COOKIE['remember_user_id']) && ctype_digit($_COOKIE['remember_user_id'])) {
-        $userId = (int) $_COOKIE['remember_user_id'];
-        $_SESSION['user_id'] = $userId;
-    }
-
     if (!$userId || (int) $userId <= 0) {
         return null;
     }

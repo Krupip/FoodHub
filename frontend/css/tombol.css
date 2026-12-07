@@ -1,6 +1,7 @@
 /* FoodHub - tombol.css
    Tombol bergaya Figma: border tebal dan bayangan keras. */
 
+/* Gaya tombol utama berwarna merah dengan sudut bulat penuh */
 .btn,
 .tombol {
   display: inline-block;
@@ -17,6 +18,7 @@
   transition: transform 0.1s, box-shadow 0.1s;
 }
 
+/* Efek hover & klik agar tombol terasa tertekan */
 .btn:hover,
 .tombol:hover {
   background: var(--merah-tua);
@@ -37,6 +39,7 @@
   cursor: wait;
 }
 
+/* Variasi warna tombol: putih (.ghost), merah muda (.danger), dan ukuran kecil (.sm/.kecil) */
 .btn.ghost,
 .tombol.ghost {
   background: var(--putih);
